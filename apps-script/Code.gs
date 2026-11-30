@@ -67,11 +67,11 @@ function ensureSheets_() {
   if (!r) {
     r = ss.insertSheet(ROSTER, 0);
     r.getRange(1, 1, 1, ROSTER_HEAD.length).setValues([ROSTER_HEAD]).setFontWeight('bold').setBackground('#12705F').setFontColor('#FFFFFF');
-    r.getRange(2, 1, 1, 5).setValues([['원장님', 'admin', '1234', '관리자', '처음 비밀번호는 꼭 바꿔 주세요']]);
+    r.getRange(2, 1, 1, 5).setValues([['원장님', 'admin', '1234', '원장님', '처음 비밀번호는 꼭 바꿔 주세요']]);
     r.getRange(3, 1, 1, 5).setValues([['로비 TV', 'lobby', '0000', '송출', '로비 PC는 이 아이디로 한 번만 로그인']]);
     r.getRange('A:E').setNumberFormat('@');
     r.setFrozenRows(1); r.setColumnWidths(1, 5, 140);
-    var rule = SpreadsheetApp.newDataValidation().requireValueInList(['관리자', '선생님', '송출'], true).build();
+    var rule = SpreadsheetApp.newDataValidation().requireValueInList(['원장님', '선생님', '지원팀', '송출'], true).build();
     r.getRange('D2:D200').setDataValidation(rule);
   }
   Object.keys(TABS).forEach(function (c) {
@@ -92,7 +92,7 @@ function roster_() {
   for (var i = 1; i < v.length; i++) {
     var id = String(v[i][1] || '').trim(); if (!id) continue;
     var role = String(v[i][3] || '').trim();
-    out.push({ name: String(v[i][0] || '').trim() || id, id: id, pw: String(v[i][2] || ''), role: role === '관리자' ? 'admin' : role === '송출' ? 'screen' : 'staff' });
+    out.push({ name: String(v[i][0] || '').trim() || id, id: id, pw: String(v[i][2] || ''), role: (role === '관리자' || role === '원장님') ? 'admin' : role === '송출' ? 'screen' : role === '지원팀' ? 'support' : 'staff' });
   }
   return out;
 }
@@ -192,7 +192,8 @@ function writeCol_(c, rows) {
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    if (u.role === 'screen' && (c === 'makeups' || c === 'attendance' || c === 'requests' || c === 'books')) { out[c] = []; return; }
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books'] : u.role === 'support' ? ['makeups', 'attendance'] : [];
+    if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = readCol_(c);
   });
   return JSON.stringify(out);
@@ -204,7 +205,12 @@ function writeOps(token, opsJson) {
   var u = who_(token);
   if (u.role === 'screen') throw new Error('송출 전용 아이디는 입력할 수 없습니다');
   var ops = JSON.parse(opsJson);
-  if (u.role !== 'admin' && ops.some(function (o) { return o.col === 'settings'; })) throw new Error('화면설정은 관리자만 바꿀 수 있습니다');
+  /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 선생님 공지·출석·보강 · 지원팀 공지·차량 */
+  var CAN = { staff: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups'], support: ['notices', 'birthdays', 'vehicles'] };
+  if (u.role !== 'admin') {
+    var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
+    if (bad) throw new Error((u.role === 'support' ? '지원팀' : '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
+  }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var by = {}; ops.forEach(function (o) { if (!TABS[o.col]) throw new Error('알 수 없는 항목: ' + o.col); (by[o.col] = by[o.col] || []).push(o); });
