@@ -58,7 +58,12 @@ function onOpen() {
     .addItem('모든 PC 로그아웃시키기', 'logoutAll')
     .addToUi();
 }
-function setup() { ensureSheets_(); SpreadsheetApp.getActive().toast('탭을 확인했습니다. 명단 탭에 선생님을 넣어 주세요.'); }
+function setup() {
+  ensureSheets_();
+  var r = SpreadsheetApp.getActive().getSheetByName(ROSTER), v = r.getRange('D2:D200').getValues();
+  r.getRange('D2:D200').setValues(v.map(function (x) { return [x[0] === '관리자' ? '원장님' : x[0]]; }));
+  SpreadsheetApp.getActive().toast('명단 탭 권한 목록을 원장님·선생님·지원팀·송출로 바꿨습니다.');
+}
 function logoutAll() { var e = String(Date.now()); PropertiesService.getScriptProperties().setProperty('epoch', e); CacheService.getScriptCache().put('epoch', e, 21600); SpreadsheetApp.getActive().toast('모든 PC가 다음에 다시 로그인해야 합니다.'); }
 
 function ensureSheets_() {
@@ -71,9 +76,10 @@ function ensureSheets_() {
     r.getRange(3, 1, 1, 5).setValues([['로비 TV', 'lobby', '0000', '송출', '로비 PC는 이 아이디로 한 번만 로그인']]);
     r.getRange('A:E').setNumberFormat('@');
     r.setFrozenRows(1); r.setColumnWidths(1, 5, 140);
-    var rule = SpreadsheetApp.newDataValidation().requireValueInList(['원장님', '선생님', '지원팀', '송출'], true).build();
-    r.getRange('D2:D200').setDataValidation(rule);
   }
+  /* 권한 칸 선택 목록은 매번 최신으로 (예전 시트도 지원팀이 보이게) */
+  var rule = SpreadsheetApp.newDataValidation().requireValueInList(['원장님', '선생님', '지원팀', '송출'], true).setAllowInvalid(true).build();
+  r.getRange('D2:D200').setDataValidation(rule);
   Object.keys(TABS).forEach(function (c) {
     if (!ss.getSheetByName(TABS[c])) {
       var s = ss.insertSheet(TABS[c]);
