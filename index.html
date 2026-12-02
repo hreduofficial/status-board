@@ -274,7 +274,7 @@ textarea{resize:vertical;width:100%}
 .gate-wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg,#F4F8F6);color:#12705F;font-size:18px}
 .gate .err{color:#C2412D;font-size:13.5px;min-height:1em}
 .head .tools .who{margin-right:4px}
-body.role-staff #tabs [data-tab=vh],body.role-staff #tabs [data-tab=set],body.role-support #tabs [data-tab=att],body.role-support #tabs [data-tab=mk],body.role-support #tabs [data-tab=set],body.role-staff #importBtn,body.role-support #importBtn,body.role-staff #exportBtn,body.role-support #exportBtn{display:none}
+body.role-manager #tabs [data-tab=set],body.role-manager #importBtn,body.role-manager #exportBtn,body.role-staff #tabs [data-tab=vh],body.role-staff #tabs [data-tab=set],body.role-support #tabs [data-tab=att],body.role-support #tabs [data-tab=mk],body.role-support #tabs [data-tab=set],body.role-staff #importBtn,body.role-support #importBtn,body.role-staff #exportBtn,body.role-support #exportBtn{display:none}
 .sync-off{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#C2412D;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;z-index:60}
 /* 한 파일판: 송출 시작하면 입력 화면을 숨김 */
 body.big #app{display:none}
@@ -540,7 +540,7 @@ function call(fn,...args){if(window.SB_API&&!(window.google&&google.script&&goog
 const isLoginErr=e=>/LOGIN/.test(String(e&&e.message||e));
 function apply(j){COLS.forEach(c=>data[c]=Array.isArray(j[c])?j[c]:[]);ver=j.ver;if(j.user)user=j.user;
   try{localStorage.setItem(CACHE,JSON.stringify(j))}catch(e){}}
-function kicked(){stop();token=null;user=null;try{localStorage.removeItem(TK)}catch(e){};Store.onKicked&&Store.onKicked()}
+function kicked(){stop();token=null;user=null;try{localStorage.removeItem(TK);localStorage.removeItem(CACHE)}catch(e){};COLS.forEach(c=>data[c]=[]);Store.onKicked&&Store.onKicked()}
 async function pull(force){
   if(busy||!token)return;busy=true;
   try{
@@ -971,13 +971,13 @@ Store.on(()=>{renderAll();if(!S.setTouched)fillSet()});
 ['#sTicker','#sPer','#sNPer','#sSec','#sDur','#sVPer'].forEach(s=>$(s).addEventListener('input',()=>S.setTouched=true));
 /* ---------- 명단 로그인 (구글 시트판) ---------- */
 const G=$('#gateWrap');
-function gateShow(msg){G.hidden=false;G.classList.remove('wait');$('#app').hidden=true;$('#board').hidden=true;document.body.classList.remove('big','role-admin','role-staff','role-support','role-screen');
+function gateShow(msg){G.hidden=false;G.classList.remove('wait');$('#app').hidden=true;$('#board').hidden=true;document.body.classList.remove('big','role-admin','role-manager','role-staff','role-support','role-screen');
   $('#lErr').textContent=msg||'';$('#lPw').value='';setTimeout(()=>$('#lId').focus(),50)}
 let started=false;
 function enter(u){
-  S.role=u.role;G.hidden=true;document.body.classList.remove('role-admin','role-staff','role-support','role-screen');document.body.classList.add('role-'+u.role);
+  S.role=u.role;G.hidden=true;document.body.classList.remove('role-admin','role-manager','role-staff','role-support','role-screen');document.body.classList.add('role-'+u.role);
   $('#who').textContent=/님$/.test(u.name||'')?u.name:(u.name||u.id)+' 님';
-  const ALLOW={staff:['nt','att','mk'],support:['nt','vh']};if(ALLOW[u.role]&&!ALLOW[u.role].includes(S.tab))setTab('nt');
+  const ALLOW={manager:['nt','att','mk','vh'],staff:['nt','att','mk'],support:['nt','vh']};if(ALLOW[u.role]&&!ALLOW[u.role].includes(S.tab))setTab('nt');
   applyRole();renderAll();fillSet();
   if(!started){Store.every=u.role==='screen'?20000:15000;Store.watch(['birthdays','attendance','makeups','notices','settings','vehicles','requests','books']);started=true}else Store.refresh();
   if(u.role==='screen'||window.START_SCREEN||/[?&](view=screen|screen)\b/.test(location.search)){$('#app').hidden=true;window.SB_show(true);

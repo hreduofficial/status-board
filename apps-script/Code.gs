@@ -44,7 +44,7 @@ var API = { login: login, me: me, logout: logout, loadAll: loadAll, version: ver
 function doPost(e) {
   var out;
   try {
-    var q = JSON.parse(e.postData.contents), f = API[q.fn];
+    var q = JSON.parse(e.postData.contents), f = Object.prototype.hasOwnProperty.call(API, q.fn) ? API[q.fn] : null;
     if (!f) throw new Error('없는 기능');
     out = { ok: true, result: f.apply(null, q.args || []) };
   } catch (err) { out = { ok: false, error: String(err && err.message || err) }; }
@@ -56,29 +56,43 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('STATUS BOARD')
     .addItem('필요한 탭 만들기', 'setup')
     .addItem('모든 PC 로그아웃시키기', 'logoutAll')
+    .addItem('보안 점검 (약한 비밀번호 확인)', 'securityCheck')
+    .addItem('비밀번호 한꺼번에 암호화', 'hashAllPasswords')
+    .addItem('로그인 잠금 풀기', 'clearLocks')
     .addToUi();
 }
+/* 웹앱 방문자가 google.script.run 으로 시트 관리 기능을 부르지 못하게: 시트 주인(메뉴·편집기)만 통과 */
+function ownerOnly_() {
+  try { SpreadsheetApp.getUi(); return; } catch (e) {}
+  var a = '', b = '';
+  try { a = Session.getActiveUser().getEmail(); b = Session.getEffectiveUser().getEmail(); } catch (e) {}
+  if (a && a === b) return;
+  throw new Error('시트 주인만 쓸 수 있는 기능입니다');
+}
 function setup() {
-  ensureSheets_();
+  ownerOnly_();
+  ensureSheets_(true);
   var r = SpreadsheetApp.getActive().getSheetByName(ROSTER), v = r.getRange('D2:D200').getValues();
   r.getRange('D2:D200').setValues(v.map(function (x) { return [x[0] === '관리자' ? '원장님' : x[0]]; }));
-  SpreadsheetApp.getActive().toast('명단 탭 권한 목록을 원장님·선생님·지원팀·송출로 바꿨습니다.');
+  SpreadsheetApp.getActive().toast('명단 탭 권한 목록을 원장님·팀장님·선생님·지원팀·송출로 바꿨습니다.');
 }
-function logoutAll() { var e = String(Date.now()); PropertiesService.getScriptProperties().setProperty('epoch', e); CacheService.getScriptCache().put('epoch', e, 21600); SpreadsheetApp.getActive().toast('모든 PC가 다음에 다시 로그인해야 합니다.'); }
+function logoutAll() { ownerOnly_(); var e = String(Date.now()); PropertiesService.getScriptProperties().setProperty('epoch', e); CacheService.getScriptCache().put('epoch', e, 21600); SpreadsheetApp.getActive().toast('모든 PC가 다음에 다시 로그인해야 합니다.'); }
 
-function ensureSheets_() {
+function ensureSheets_(force) {
+  var P = PropertiesService.getScriptProperties();
+  if (!force && P.getProperty('init') === '1') return;
   var ss = SpreadsheetApp.getActive();
   var r = ss.getSheetByName(ROSTER);
   if (!r) {
     r = ss.insertSheet(ROSTER, 0);
     r.getRange(1, 1, 1, ROSTER_HEAD.length).setValues([ROSTER_HEAD]).setFontWeight('bold').setBackground('#12705F').setFontColor('#FFFFFF');
-    r.getRange(2, 1, 1, 5).setValues([['원장님', 'admin', '1234', '원장님', '처음 비밀번호는 꼭 바꿔 주세요']]);
-    r.getRange(3, 1, 1, 5).setValues([['로비 TV', 'lobby', '0000', '송출', '로비 PC는 이 아이디로 한 번만 로그인']]);
+    r.getRange(2, 1, 1, 5).setValues([['원장님', 'admin', randomPw_(), '원장님', '처음 로그인하면 이 칸이 자동으로 암호화됩니다. 그 뒤 비밀번호를 바꾸려면 새로 적으세요']]);
+    r.getRange(3, 1, 1, 5).setValues([['로비 TV', 'lobby', randomPw_(), '송출', '로비 PC는 이 아이디로 한 번만 로그인']]);
     r.getRange('A:E').setNumberFormat('@');
     r.setFrozenRows(1); r.setColumnWidths(1, 5, 140);
   }
   /* 권한 칸 선택 목록은 매번 최신으로 (예전 시트도 지원팀이 보이게) */
-  var rule = SpreadsheetApp.newDataValidation().requireValueInList(['원장님', '선생님', '지원팀', '송출'], true).setAllowInvalid(true).build();
+  var rule = SpreadsheetApp.newDataValidation().requireValueInList(['원장님', '팀장님', '선생님', '지원팀', '송출'], true).setAllowInvalid(true).build();
   r.getRange('D2:D200').setDataValidation(rule);
   Object.keys(TABS).forEach(function (c) {
     if (!ss.getSheetByName(TABS[c])) {
@@ -86,36 +100,91 @@ function ensureSheets_() {
       s.getRange(1, 1).setValue(head_('id')); styleHead_(s, 1); s.setFrozenRows(1);
     }
   });
+  P.setProperty('init', '1');
+}
+/* 처음 만들 때만 쓰는 임시 비밀번호 (헷갈리는 글자 O 0 I l 제외) */
+function randomPw_() {
+  var A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', out = '', u = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  for (var i = 0; i < 10; i++) out += A.charAt(parseInt(u.substr(i * 2, 2), 16) % A.length);
+  return out;
 }
 function head_(k) { return LABELS[k] ? LABELS[k] + ' (' + k + ')' : k; }
 function keyOf_(h) { var m = String(h).match(/\(([A-Za-z0-9_]+)\)\s*$/); return m ? m[1] : String(h).trim(); }
 function styleHead_(s, n) { s.getRange(1, 1, 1, n).setFontWeight('bold').setBackground('#E3F1EC'); }
 
 /* ---------- 로그인 ---------- */
+var HASH_PREFIX = 'sha256$';
+function sha_(t) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
+function hashPw_(pw) { var salt = Utilities.getUuid().replace(/-/g, '').slice(0, 16); return HASH_PREFIX + salt + '$' + sha_(salt + '|' + pw); }
+function same_(a, b) { a = String(a); b = String(b); if (a.length !== b.length) return false; var r = 0; for (var i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
+/* 시트에 적힌 값이 암호화(sha256$…)면 해시로, 아니면 글자 그대로 비교. 빈 비밀번호는 절대 통과 못 함 */
+function checkPw_(stored, pw) {
+  stored = String(stored || ''); pw = String(pw || '');
+  if (!stored || !pw) return false;
+  if (stored.indexOf(HASH_PREFIX) === 0) { var p = stored.split('$'); return p.length === 3 && same_(sha_(p[1] + '|' + pw), p[2]); }
+  return same_(stored, pw);
+}
+function pwStamp_(stored) { return sha_('stamp|' + String(stored || '')).slice(0, 16); }
+function roleKey_(role) { return (role === '관리자' || role === '원장님') ? 'admin' : role === '송출' ? 'screen' : role === '팀장님' ? 'manager' : role === '지원팀' ? 'support' : 'staff'; }
 function roster_() {
-  var s = SpreadsheetApp.getActive().getSheetByName(ROSTER);
+  var s = SpreadsheetApp.getActive().getSheetByName(ROSTER); if (!s) return [];
   var v = s.getDataRange().getDisplayValues(); var out = [];
   for (var i = 1; i < v.length; i++) {
     var id = String(v[i][1] || '').trim(); if (!id) continue;
-    var role = String(v[i][3] || '').trim();
-    out.push({ name: String(v[i][0] || '').trim() || id, id: id, pw: String(v[i][2] || ''), role: (role === '관리자' || role === '원장님') ? 'admin' : role === '송출' ? 'screen' : role === '지원팀' ? 'support' : 'staff' });
+    out.push({ name: String(v[i][0] || '').trim() || id, id: id, pw: String(v[i][2] || ''), role: roleKey_(String(v[i][3] || '').trim()), row: i + 1 });
   }
   return out;
 }
+/* 로그인 잠금: 아이디별로 5번 틀리면 15분, 20번 틀리면 6시간 (없는 아이디도 똑같이 세어서 아이디 유무를 알 수 없게) */
+function lockGen_() { return PropertiesService.getScriptProperties().getProperty('lockgen') || '0'; }
+function failKey_(id) { return 'fail:' + lockGen_() + ':' + id.slice(0, 64); }
+function clearLocks() { ownerOnly_(); PropertiesService.getScriptProperties().setProperty('lockgen', String(Date.now())); SpreadsheetApp.getActive().toast('로그인 잠금을 모두 풀었습니다.'); }
 function login(id, pw) {
   ensureSheets_();
   id = String(id || '').trim().toLowerCase();
-  var fails = CacheService.getScriptCache().get('fail:' + id);
-  if (fails && +fails >= 8) return { ok: false, msg: '잘못 입력한 횟수가 많아 10분 동안 막혔습니다' };
+  var C = CacheService.getScriptCache(), fk = failKey_(id), st = { n: 0, until: 0 };
+  try { st = JSON.parse(C.get(fk) || '') || st; } catch (e) {}
+  if (st.until > Date.now()) return { ok: false, msg: '잘못 입력한 횟수가 많아 잠시 막혔습니다. 잠시 뒤에 다시 해 주세요 (급하면 원장님께 잠금 풀기를 요청)' };
   var u = roster_().filter(function (x) { return x.id.toLowerCase() === id; })[0];
-  if (!u || u.pw !== String(pw || '')) {
-    CacheService.getScriptCache().put('fail:' + id, String((+fails || 0) + 1), 600);
+  if (!u || !checkPw_(u.pw, pw)) {
+    st.n = (st.n || 0) + 1; st.until = st.n >= 20 ? Date.now() + 6 * 3600e3 : st.n >= 5 ? Date.now() + 15 * 60e3 : 0;
+    C.put(fk, JSON.stringify(st), 21600);
     return { ok: false, msg: '명단에 없는 아이디이거나 비밀번호가 맞지 않습니다' };
   }
+  C.remove(fk);
+  /* 글자 그대로 적힌 비밀번호는 첫 로그인 때 자동으로 암호화해 시트에서 지움 */
+  if (u.pw.indexOf(HASH_PREFIX) !== 0) {
+    try { var h = hashPw_(String(pw)); SpreadsheetApp.getActive().getSheetByName(ROSTER).getRange(u.row, 3).setValue(h); u.pw = h; } catch (e) {}
+  }
   var token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
-  var sess = { id: u.id, exp: Date.now() + SESSION_DAYS * 864e5, at: Date.now() };
+  var sess = { id: u.id, exp: Date.now() + SESSION_DAYS * 864e5, at: Date.now(), pv: pwStamp_(u.pw) };
   PropertiesService.getScriptProperties().setProperty('s:' + token, JSON.stringify(sess));
   return { ok: true, token: token, user: { name: u.name, id: u.id, role: u.role } };
+}
+/* 보안 점검: 약한 비밀번호·암호화 안 된 비밀번호·시트 공유 사람 확인 (시트 주인 전용) */
+var WEAK = ['1234', '0000', '1111', '12345', '123456', '1234567', '12345678', 'password', 'admin', 'qwerty', '0000000', '00000000', '1q2w3e4r'];
+function securityCheck() {
+  ownerOnly_();
+  var list = roster_(), plain = [], weak = [], blank = [];
+  list.forEach(function (u) {
+    if (!u.pw) { blank.push(u.id); return; }
+    if (u.pw.indexOf(HASH_PREFIX) !== 0) { plain.push(u.id); if (u.pw.length < 8 || WEAK.indexOf(u.pw.toLowerCase()) >= 0 || u.pw.toLowerCase() === u.id.toLowerCase()) weak.push(u.id); }
+  });
+  var ss = SpreadsheetApp.getActive(), eds = ss.getEditors().length, vws = ss.getViewers().length;
+  var msg = '아이디 ' + list.length + '개\n' +
+    (blank.length ? '· 비밀번호가 비어 있음(로그인 불가): ' + blank.join(', ') + '\n' : '') +
+    (plain.length ? '· 아직 암호화되지 않음: ' + plain.join(', ') + ' (처음 로그인하면 자동 암호화, 또는 메뉴에서 한꺼번에 암호화)\n' : '· 모든 비밀번호가 암호화되어 있습니다\n') +
+    (weak.length ? '· 약한 비밀번호(8자 미만이거나 흔한 값): ' + weak.join(', ') + ' → 8자 이상으로 바꾸세요\n' : '') +
+    '· 이 시트를 편집할 수 있는 사람 ' + eds + '명(본인 제외 ' + Math.max(0, eds - 1) + '명), 보기만 하는 사람 ' + vws + '명\n' +
+    '  → 편집·보기 권한이 있는 사람은 시트의 모든 학생 정보를 볼 수 있습니다. 필요한 사람만 두세요.';
+  SpreadsheetApp.getUi().alert('STATUS BOARD 보안 점검', msg, SpreadsheetApp.getUi().ButtonSet.OK);
+}
+function hashAllPasswords() {
+  ownerOnly_();
+  var s = SpreadsheetApp.getActive().getSheetByName(ROSTER), v = s.getRange(2, 3, Math.max(1, s.getLastRow() - 1), 1).getDisplayValues(), n = 0;
+  var out = v.map(function (r) { var x = String(r[0] || ''); if (x && x.indexOf(HASH_PREFIX) !== 0) { n++; return [hashPw_(x)]; } return [x]; });
+  s.getRange(2, 3, out.length, 1).setNumberFormat('@').setValues(out);
+  SpreadsheetApp.getActive().toast(n + '개 비밀번호를 암호화했습니다. 이제 시트에서 원래 비밀번호는 볼 수 없습니다. 바꿀 때는 새 비밀번호를 그 칸에 적으세요.');
 }
 /* 토큰이 살아 있고, 그 사람이 지금도 명단에 있어야 통과 (명단에서 지우면 바로 못 씀) */
 function epoch_() {
@@ -136,7 +205,7 @@ function whoSlow_(token) {
   var s = JSON.parse(raw), epoch = +(P.getProperty('epoch') || 0);
   if (s.exp < Date.now() || s.at < epoch) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
   var u = roster_().filter(function (x) { return x.id.toLowerCase() === String(s.id).toLowerCase(); })[0];
-  if (!u) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
+  if (!u || (s.pv && s.pv !== pwStamp_(u.pw))) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
   return u;
 }
 function logout(token) { if (token) { PropertiesService.getScriptProperties().deleteProperty('s:' + token); CacheService.getScriptCache().remove('ok:' + epoch_() + ':' + token); } return { ok: true }; }
@@ -210,16 +279,23 @@ function version(token) { who_(token); return ver_(); }
 function writeOps(token, opsJson) {
   var u = who_(token);
   if (u.role === 'screen') throw new Error('송출 전용 아이디는 입력할 수 없습니다');
+  if (String(opsJson).length > 400000) throw new Error('한 번에 저장하기엔 너무 큽니다');
   var ops = JSON.parse(opsJson);
-  /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 선생님 공지·출석·보강 · 지원팀 공지·차량 */
-  var CAN = { staff: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups'], support: ['notices', 'birthdays', 'vehicles'] };
+  if (!Array.isArray(ops) || ops.length > 500) throw new Error('저장 요청이 올바르지 않습니다');
+  var hasTab = function (c) { return typeof c === 'string' && Object.prototype.hasOwnProperty.call(TABS, c); };
+  ops.forEach(function (o) {
+    if (!o || !hasTab(o.col)) throw new Error('알 수 없는 항목');
+    if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
+  });
+  /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(화면설정·교재 제외) · 선생님 공지·출석·보강 · 지원팀 공지·차량 */
+  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles'], staff: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups'], support: ['notices', 'birthdays', 'vehicles'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
-    if (bad) throw new Error((u.role === 'support' ? '지원팀' : '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
+    if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var by = {}; ops.forEach(function (o) { if (!TABS[o.col]) throw new Error('알 수 없는 항목: ' + o.col); (by[o.col] = by[o.col] || []).push(o); });
+    var by = {}; ops.forEach(function (o) { (by[o.col] = by[o.col] || []).push(o); });
     Object.keys(by).forEach(function (c) {
       var rows = readCol_(c);
       by[c].forEach(function (o) {
@@ -237,6 +313,7 @@ function writeOps(token, opsJson) {
 
 /* 오래된 로그인 기록 정리 (선택: 트리거로 하루 한 번) */
 function cleanSessions() {
+  ownerOnly_();
   var P = PropertiesService.getScriptProperties(), all = P.getProperties(), now = Date.now();
   Object.keys(all).forEach(function (k) { if (k.indexOf('s:') === 0) { try { if (JSON.parse(all[k]).exp < now) P.deleteProperty(k); } catch (e) { P.deleteProperty(k); } } });
 }
