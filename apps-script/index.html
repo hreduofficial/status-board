@@ -109,6 +109,9 @@ textarea{resize:vertical;width:100%}
 .room{display:inline-flex;align-items:center;gap:.4em;font-family:var(--f-en);font-weight:600;padding:.15em .7em;border-radius:999px;background:var(--rc-bg);color:var(--rc);white-space:nowrap;font-size:12px}
 .room::before{content:"";width:.55em;height:.55em;border-radius:50%;background:var(--rc)}
 .picks button.room::before{display:none}
+.staff-note{display:none}
+body.role-staff .staff-note{display:block}
+body.role-staff #nForm,body.role-staff #bdCard .bd-tools,body.role-staff #nList .acts,body.role-staff #bdList .acts{display:none!important}
 .cs-badge{font-style:normal;background:#C2413A;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:5px;vertical-align:middle}
 .cs-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
 .cs-cal .wd{text-align:center;font-size:12px;font-weight:800;color:var(--muted);padding:2px 0}
@@ -435,7 +438,7 @@ body.pv .b-tools{display:none}
   </form>
   <section class="card" id="bdCard">
     <h2>이달의 생월자 <small class="hint">송출 화면 공지사항 아래에 흘러갑니다</small></h2>
-    <div class="row" style="margin-bottom:10px"><button type="button" class="btn primary sm" id="bdAddBtn">＋ 학생 생일 넣기</button><button type="button" class="btn sm" id="bdXlBtn">엑셀로 한 번에 넣기</button></div>
+    <div class="row bd-tools" style="margin-bottom:10px"><button type="button" class="btn primary sm" id="bdAddBtn">＋ 학생 생일 넣기</button><button type="button" class="btn sm" id="bdXlBtn">엑셀로 한 번에 넣기</button></div>
     <form id="bdForm" autocomplete="off" hidden style="border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">
       <b id="bdTitleH" style="display:block;margin-bottom:8px">학생 생일 넣기</b>
       <div class="fields">
@@ -461,6 +464,7 @@ body.pv .b-tools{display:none}
   </section></div>
   <div class="col"><section class="card">
     <h2>공지 목록 <span class="hint" id="nCount"></span></h2>
+    <p class="hint staff-note" style="margin:0 0 8px">선생님 계정은 공지를 열람만 할 수 있습니다.</p>
     <ul class="list" id="nList"></ul>
   </section></div>
 </main>
@@ -855,10 +859,12 @@ function renderMk(){
 function mkLi(m){const why=[m.reasonType,m.reason].filter(Boolean).join(' · ');
   return `<li data-id="${esc(m.id)}" class="${m.done?'dim':''}"><div class="lt">${esc(m.time)}<small>${durOf(m)}분</small></div>
     <div class="lm"><b>${esc(m.name)}</b>${m.en?`<span class="en">${esc(m.en)}</span>`:''}${m.grade?` <span class="pill wait">${esc(m.grade)}</span>`:''}${m.done?' <span class="pill done">완료</span>':''}<div class="meta">${roomHTML(m.room)}${m.teacher?`<span>${esc(m.teacher)} 선생님</span>`:''}<span>${esc(m.time)}~${hm(endOf(m))}</span>${why?`<span class="why">${esc(why)}</span>`:''}</div></div>
-    <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button><button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button></div></li>`}
+    <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button>${S.role==='staff'&&m.src!=='staff'?'<button class="btn sm" data-act="chg">일정 변경 등록</button>':'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button>'}</div></li>`}
 $('#mFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.mFilter=b.dataset.f;segOn('#mFilter',S.mFilter);renderMk()}});
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,m=D.makeups.find(x=>x.id===id);if(!m)return;
   if(b.dataset.act==='done'){const n={...m,done:!m.done};save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],n.done?m.name+' 보강 완료':'예정으로 되돌렸습니다')}
+  if(b.dataset.act==='chg'){resetM();$('#mName').value=m.name||'';$('#mEn').value=m.en||'';$('#mGrade').value=m.grade||'';$('#mTeacher').value=m.teacher||'';S.mRoom=normRoom(m.room);S.mDur=+m.dur||0;picks();
+    $('#mHint').textContent=`'${m.name}' 일정 변경 · 새 날짜와 시간을 정해 등록해 주세요 (처음 일정은 원장님·팀장님만 고칠 수 있어 그대로 남습니다)`;window.scrollTo({top:0,behavior:'smooth'})}
   if(b.dataset.act==='edit'){resetM();S.mEdit=id;$('#mName').value=m.name||'';$('#mEn').value=m.en||'';$('#mGrade').value=m.grade||'';$('#mDate').value=m.date||'';$('#mTime').value=m.time||'';$('#mTeacher').value=m.teacher||'';$('#mReason').value=m.reason||'';
     S.mRoom=normRoom(m.room);S.mDur=+m.dur||0;S.mReason=m.reasonType||'';if(S.mReason&&!REASONS.includes(S.mReason)){$('#mReason').value=[S.mReason,m.reason].filter(Boolean).join(' · ');S.mReason='기타'}picks();$('#mTitle').textContent=m.name+' 수정';$('#mSubmit').textContent='수정 저장';$('#mCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
   if(b.dataset.act==='del')arm(b,'정말 삭제',()=>{if(S.mEdit===id)resetM();
