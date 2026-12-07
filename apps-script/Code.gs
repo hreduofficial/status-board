@@ -277,7 +277,7 @@ function writeCol_(c, rows) {
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults'] : u.role === 'support' ? ['makeups', 'attendance', 'consults'] : [];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['makeups', 'attendance', 'consults'] : [];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = readCol_(c);
   });
