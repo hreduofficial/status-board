@@ -80,6 +80,9 @@ textarea{resize:vertical;width:100%}
 .tabs button[data-tab=nt]{--tc:#8EE3CF}.tabs button[data-tab=att]{--tc:#8FCBFF}.tabs button[data-tab=mk]{--tc:#F6C343}.tabs button[data-tab=vh]{--tc:#FFA766}.tabs button[data-tab=cs]{--tc:#FF8FB0}.tabs button[data-tab=bk]{--tc:#B9A3FF}.tabs button[data-tab=set]{--tc:#D5DEDB}
 .tabs button[data-tab]:hover{filter:brightness(1.06)}
 .tabs button[data-tab].on{background:#fff;color:var(--green);box-shadow:0 0 0 3px var(--tc)}
+#cStP button[data-v],#cFilter button[data-f=예정],#cFilter button[data-f=진행중],#cFilter button[data-f=완료]{border:1.5px solid var(--sc,#ccc);color:var(--sc,#555);background:#fff}
+#cStP button[data-v=예정],#cFilter button[data-f=예정]{--sc:#12705F}#cStP button[data-v=진행중],#cFilter button[data-f=진행중]{--sc:#E8892B}#cStP button[data-v=완료],#cFilter button[data-f=완료]{--sc:#3E7BDB}
+#cStP button[data-v].on,#cFilter button[data-f=예정].on,#cFilter button[data-f=진행중].on,#cFilter button[data-f=완료].on{background:var(--sc);color:#fff;border-color:var(--sc)}
 .lockbar{background:#FFF6DC;color:#7A5600;border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px}
 .empty{color:var(--muted);font-size:14px;padding:14px 0;text-align:center;border:1px dashed var(--line);border-radius:10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.2)}
