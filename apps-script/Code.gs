@@ -277,7 +277,7 @@ function writeCol_(c, rows) {
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['makeups', 'attendance', 'consults'] : [];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['makeups', 'attendance', 'consults'] : u.role === 'admin' ? [] : ['consults'];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = readCol_(c);
   });
@@ -298,7 +298,7 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(화면설정·교재 제외) · 선생님 공지·출석·보강 · 지원팀 공지·차량 */
-  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'consults'], staff: ['attendance', 'makeups', 'pubMakeups', 'consults'], support: ['notices', 'birthdays', 'vehicles'] };
+  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles'], staff: ['attendance', 'makeups', 'pubMakeups'], support: ['notices', 'birthdays', 'vehicles'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
