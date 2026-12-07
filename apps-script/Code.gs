@@ -24,7 +24,7 @@ var LABELS = {
   id: '번호', date: '날짜', time: '시간', name: '이름', en: '영어 이름', grade: '학년', type: '구분', room: '강의실',
   teacher: '담당', memo: '메모', dur: '소요 시간(분)', reason: '사유', title: '제목', body: '내용', start: '시작일', end: '종료일',
   important: '중요', hidden: '숨김', scope: '범위', bus: '차량', kind: '변동 구분', text: '내용', month: '월', day: '일',
-  birth: '생년월일', status: '상태', makeupId: '연결된 보강', createdAt: '만든 때', updatedAt: '고친 때', by: '입력한 사람'
+  src: '등록 구분', birth: '생년월일', status: '상태', makeupId: '연결된 보강', createdAt: '만든 때', updatedAt: '고친 때', by: '입력한 사람'
 };
 var SESSION_DAYS = 30;
 
@@ -298,13 +298,26 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(화면설정·교재 제외) · 선생님 공지·출석·보강 · 지원팀 공지·차량 */
-  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'consults'], staff: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'consults'], support: ['notices', 'birthdays', 'vehicles'] };
+  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'consults'], staff: ['attendance', 'makeups', 'pubMakeups', 'consults'], support: ['notices', 'birthdays', 'vehicles'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
+    /* 선생님: 처음 입력된 보강 일정은 완료 표시만 가능, 직접 등록한(src=staff) 일정은 자유롭게 */
+    if (u.role === 'staff') {
+      var cache = {};
+      ops.forEach(function (o) {
+        if (o.col !== 'makeups' && o.col !== 'pubMakeups') return;
+        var rows = cache[o.col] = cache[o.col] || readCol_(o.col), old = null;
+        for (var k = 0; k < rows.length; k++) if (rows[k].id === String(o.id)) { old = rows[k]; break; }
+        if (old && old.src !== 'staff') {
+          if (o.del) throw new Error('처음 입력된 보강 일정은 원장님·팀장님만 수정·삭제할 수 있습니다');
+          o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
+        } else if (!o.del) { o.obj = o.obj || {}; o.obj.src = 'staff'; }
+      });
+    }
     var by = {}; ops.forEach(function (o) { (by[o.col] = by[o.col] || []).push(o); });
     Object.keys(by).forEach(function (c) {
       var rows = readCol_(c);
