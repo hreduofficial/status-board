@@ -36,7 +36,7 @@ function consultNotify() {
   try {
     var nowMs = Date.now(), P = PropertiesService.getScriptProperties(), rows = readCol_('consults');
     try { csCalSync_(rows, P); } catch (e) {}
-    var to = Session.getEffectiveUser().getEmail(); if (!to) return;
+    var to = csRecipients_().join(','); if (!to) return;
     var send = [];
     rows.forEach(function (c) {
       if (!csActive_(c)) return;
@@ -132,4 +132,32 @@ function csUninstall() {
   ownerOnly_();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'consultNotify') ScriptApp.deleteTrigger(t); });
   SpreadsheetApp.getActive().toast('상담 알림(메일·캘린더)을 껐습니다.');
+}
+
+/* 받는 메일: 원장님 계정 + 메뉴 '상담 알림 받는 메일 설정'에 적은 주소 (주소는 스크립트 속성에만 저장, 코드·깃허브에 남지 않음) */
+function csRecipients_() {
+  var me = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(), out = me ? [me] : [];
+  String(PropertiesService.getScriptProperties().getProperty('csMails') || '').split(/[,\s;]+/).forEach(function (x) {
+    x = x.trim().toLowerCase();
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x) && out.indexOf(x) < 0) out.push(x);
+  });
+  return out;
+}
+function csSetMails() {
+  ownerOnly_();
+  var ui = SpreadsheetApp.getUi(), P = PropertiesService.getScriptProperties();
+  var r = ui.prompt('상담 알림 받는 메일', '원장님 메일 외에 알림을 같이 받을 메일 주소를 쉼표로 구분해 적어 주세요. (비워 두면 원장님만 받습니다)\n\n현재 추가된 주소: ' + (P.getProperty('csMails') || '없음') + '\n\n알림 메일에는 학생 이름과 상담 메모가 들어갑니다. 꼭 필요한 분만 넣으세요.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var list = String(r.getResponseText() || '').split(/[,\s;]+/).map(function (x) { return x.trim(); }).filter(String);
+  var bad = list.filter(function (x) { return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); });
+  if (bad.length) { ui.alert('메일 주소 형식이 올바르지 않습니다: ' + bad.join(', ')); return; }
+  P.setProperty('csMails', list.join(','));
+  SpreadsheetApp.getActive().toast('받는 메일을 저장했습니다: ' + csRecipients_().join(', '));
+}
+function csTestMail() {
+  ownerOnly_();
+  var to = csRecipients_().join(',');
+  MailApp.sendEmail({ to: to, name: 'STATUS BOARD', subject: '[상담 알림 시험] 알림 메일이 이렇게 옵니다',
+    htmlBody: '<div style="font-family:sans-serif"><p>상담 알림 시험 메일입니다. 실제 알림은 상담마다 하루 전, 3시간 전, 1시간 전에 옵니다.</p><div style="border:1px solid #cfe3dc;border-radius:10px;padding:12px"><b>예) 2026-12-08 15:00</b> · 홍길동 (초3) · 학습상담</div></div>' });
+  SpreadsheetApp.getActive().toast('시험 메일을 보냈습니다: ' + to + ' (스팸함도 확인해 주세요)');
 }

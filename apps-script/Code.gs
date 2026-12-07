@@ -63,6 +63,8 @@ function onOpen() {
     .addItem('로그인 잠금 풀기', 'clearLocks')
     .addItem('상담 알림 켜기 (메일·캘린더)', 'csInstall')
     .addItem('상담 알림 끄기', 'csUninstall')
+    .addItem('상담 알림 받는 메일 설정', 'csSetMails')
+    .addItem('상담 알림 시험 메일 보내기', 'csTestMail')
     .addToUi();
 }
 /* 웹앱 방문자가 google.script.run 으로 시트 관리 기능을 부르지 못하게: 시트 주인(메뉴·편집기)만 통과 */
