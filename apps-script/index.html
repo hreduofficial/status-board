@@ -859,12 +859,12 @@ function renderMk(){
 function mkLi(m){const why=[m.reasonType,m.reason].filter(Boolean).join(' · ');
   return `<li data-id="${esc(m.id)}" class="${m.done?'dim':''}"><div class="lt">${esc(m.time)}<small>${durOf(m)}분</small></div>
     <div class="lm"><b>${esc(m.name)}</b>${m.en?`<span class="en">${esc(m.en)}</span>`:''}${m.grade?` <span class="pill wait">${esc(m.grade)}</span>`:''}${m.done?' <span class="pill done">완료</span>':''}<div class="meta">${roomHTML(m.room)}${m.teacher?`<span>${esc(m.teacher)} 선생님</span>`:''}<span>${esc(m.time)}~${hm(endOf(m))}</span>${why?`<span class="why">${esc(why)}</span>`:''}</div></div>
-    <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button>${S.role==='staff'&&m.src!=='staff'?'<button class="btn sm" data-act="chg">일정 변경 등록</button>':'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button>'}</div></li>`}
+    <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button>${S.role==='staff'&&m.src!=='staff'?'<button class="btn sm" data-act="chg">보강 변경</button>':'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button>'}</div></li>`}
 $('#mFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.mFilter=b.dataset.f;segOn('#mFilter',S.mFilter);renderMk()}});
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,m=D.makeups.find(x=>x.id===id);if(!m)return;
   if(b.dataset.act==='done'){const n={...m,done:!m.done};save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],n.done?m.name+' 보강 완료':'예정으로 되돌렸습니다')}
   if(b.dataset.act==='chg'){resetM();$('#mName').value=m.name||'';$('#mEn').value=m.en||'';$('#mGrade').value=m.grade||'';$('#mTeacher').value=m.teacher||'';S.mRoom=normRoom(m.room);S.mDur=+m.dur||0;picks();
-    $('#mHint').textContent=`'${m.name}' 일정 변경 · 새 날짜와 시간을 정해 등록해 주세요 (처음 일정은 원장님·팀장님만 고칠 수 있어 그대로 남습니다)`;window.scrollTo({top:0,behavior:'smooth'})}
+    $('#mHint').textContent=`'${m.name}' 보강 변경 · 새 날짜와 시간을 정해 등록해 주세요 (기존 보강 일정은 그대로 남습니다)`;window.scrollTo({top:0,behavior:'smooth'})}
   if(b.dataset.act==='edit'){resetM();S.mEdit=id;$('#mName').value=m.name||'';$('#mEn').value=m.en||'';$('#mGrade').value=m.grade||'';$('#mDate').value=m.date||'';$('#mTime').value=m.time||'';$('#mTeacher').value=m.teacher||'';$('#mReason').value=m.reason||'';
     S.mRoom=normRoom(m.room);S.mDur=+m.dur||0;S.mReason=m.reasonType||'';if(S.mReason&&!REASONS.includes(S.mReason)){$('#mReason').value=[S.mReason,m.reason].filter(Boolean).join(' · ');S.mReason='기타'}picks();$('#mTitle').textContent=m.name+' 수정';$('#mSubmit').textContent='수정 저장';$('#mCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
   if(b.dataset.act==='del')arm(b,'정말 삭제',()=>{if(S.mEdit===id)resetM();
