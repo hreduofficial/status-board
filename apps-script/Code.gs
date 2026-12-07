@@ -30,6 +30,7 @@ var SESSION_DAYS = 30;
 
 /* ---------- 웹앱 ---------- */
 function doGet(e) {
+  if (e && e.parameter && e.parameter.act === 'cs') return csPage_(e);
   ensureSheets_();
   var html = HtmlService.createHtmlOutputFromFile('index').getContent();
   var screen = e && e.parameter && (e.parameter.view === 'screen' || e.parameter.screen !== undefined);
@@ -60,6 +61,8 @@ function onOpen() {
     .addItem('보안 점검 (약한 비밀번호 확인)', 'securityCheck')
     .addItem('비밀번호 한꺼번에 암호화', 'hashAllPasswords')
     .addItem('로그인 잠금 풀기', 'clearLocks')
+    .addItem('상담 알림 켜기 (메일·캘린더)', 'csInstall')
+    .addItem('상담 알림 끄기', 'csUninstall')
     .addToUi();
 }
 /* 웹앱 방문자가 google.script.run 으로 시트 관리 기능을 부르지 못하게: 시트 주인(메뉴·편집기)만 통과 */
@@ -274,12 +277,21 @@ function writeCol_(c, rows) {
   s.setFrozenRows(1);
 }
 
+/* 송출(로비 TV) 계정에는 화면에 쓰는 값만, 학생 이름은 가려서 보냄 (TV PC를 열어 봐도 전체 이름·생년월일·사유가 없음) */
+function maskName_(n) { n = String(n || '').trim(); if (n.length < 2) return n; if (n.length === 2) return n.charAt(0) + '*'; return n.charAt(0) + new Array(n.length - 1).join('*') + n.charAt(n.length - 1); }
+function pick_(o, keys) { var r = { id: o.id }; keys.forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
+function screenView_(c, rows) {
+  if (c === 'pubMakeups') return rows.map(function (o) { var r = pick_(o, ['date', 'time', 'dur', 'en', 'room', 'teacher', 'done']); r.name = maskName_(o.name); return r; });
+  if (c === 'birthdays') return rows.map(function (o) { var r = pick_(o, ['en', 'month', 'day']); r.name = maskName_(o.name); return r; });
+  if (c === 'notices') return rows.filter(function (o) { return o.scope === 'public'; });
+  return rows;
+}
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['makeups', 'attendance', 'consults'] : [];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['makeups', 'pubMakeups', 'attendance', 'consults', 'requests', 'books'] : u.role === 'staff' ? ['consults', 'vehicles'] : u.role === 'admin' ? [] : ['consults'];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
-    out[c] = readCol_(c);
+    out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
   return JSON.stringify(out);
 }
@@ -297,8 +309,8 @@ function writeOps(token, opsJson) {
     if (!o || !hasTab(o.col)) throw new Error('알 수 없는 항목');
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
-  /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(화면설정·교재 제외) · 선생님 공지·출석·보강 · 지원팀 공지·차량 */
-  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'consults'], staff: ['attendance', 'makeups', 'pubMakeups', 'consults'], support: ['notices', 'birthdays', 'vehicles'] };
+  /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(상담·화면설정 제외) · 선생님 출석·보강 · 지원팀 없음(공지·차량 보기만) */
+  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: [] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
@@ -316,6 +328,17 @@ function writeOps(token, opsJson) {
           if (o.del) throw new Error('처음 입력된 보강 일정은 원장님·팀장님만 수정·삭제할 수 있습니다');
           o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
         } else if (!o.del) { o.obj = o.obj || {}; o.obj.src = 'staff'; }
+      });
+    }
+    /* 교재 요청: 원장님 외에는 새 요청 올리기와, 내가 올린 '요청' 상태 건 취소만 가능 (상태 변경·남의 요청 삭제 불가) */
+    if (u.role !== 'admin' && ops.some(function (o) { return o.col === 'requests'; })) {
+      var rq = readCol_('requests');
+      ops.forEach(function (o) {
+        if (o.col !== 'requests') return;
+        var old = null; rq.forEach(function (r) { if (r.id === String(o.id)) old = r; });
+        if (o.del) { if (!old || old.uid !== u.id || (old.status || 'req') !== 'req') throw new Error('내가 낸 요청 중 아직 \'요청\' 상태인 것만 취소할 수 있습니다'); return; }
+        if (old) throw new Error('요청 상태는 원장님만 바꿀 수 있습니다');
+        o.obj = o.obj || {}; o.obj.status = 'req'; o.obj.uid = u.id; o.obj.doneAt = '';
       });
     }
     var by = {}; ops.forEach(function (o) { (by[o.col] = by[o.col] || []).push(o); });
