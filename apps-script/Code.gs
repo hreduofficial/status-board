@@ -14,7 +14,8 @@ var TABS = {
   birthdays: '생월자',
   settings: '화면설정',
   requests: '교재요청',
-  books: '교재목록'
+  books: '교재목록',
+  consults: '상담사항'
 };
 var ROSTER = '명단';
 var ROSTER_HEAD = ['이름', '아이디', '비밀번호', '권한', '메모'];
@@ -139,19 +140,28 @@ function roster_() {
 function lockGen_() { return PropertiesService.getScriptProperties().getProperty('lockgen') || '0'; }
 function failKey_(id) { return 'fail:' + lockGen_() + ':' + id.slice(0, 64); }
 function clearLocks() { ownerOnly_(); PropertiesService.getScriptProperties().setProperty('lockgen', String(Date.now())); SpreadsheetApp.getActive().toast('로그인 잠금을 모두 풀었습니다.'); }
+/* 접속 기록: '접속기록' 탭에 시각·아이디·결과를 남김 (최근 1000줄만 유지, 비밀번호는 절대 기록하지 않음) */
+function authLog_(id, ok, why) {
+  try {
+    var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName('접속기록');
+    if (!s) { s = ss.insertSheet('접속기록'); s.getRange(1, 1, 1, 3).setValues([['시각', '아이디', '결과']]).setFontWeight('bold').setBackground('#E3F1EC'); s.setFrozenRows(1); }
+    s.appendRow([Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'), String(id).slice(0, 40).replace(/^[=+\-@]/, '_$&'), ok ? '성공' : (why || '실패')]);
+    var n = s.getLastRow(); if (n > 1100) s.deleteRows(2, n - 1000);
+  } catch (e) {}
+}
 function login(id, pw) {
   ensureSheets_();
   id = String(id || '').trim().toLowerCase();
   var C = CacheService.getScriptCache(), fk = failKey_(id), st = { n: 0, until: 0 };
   try { st = JSON.parse(C.get(fk) || '') || st; } catch (e) {}
-  if (st.until > Date.now()) return { ok: false, msg: '잘못 입력한 횟수가 많아 잠시 막혔습니다. 잠시 뒤에 다시 해 주세요 (급하면 원장님께 잠금 풀기를 요청)' };
+  if (st.until > Date.now()) { authLog_(id, false, '잠금 중'); return { ok: false, msg: '잘못 입력한 횟수가 많아 잠시 막혔습니다. 잠시 뒤에 다시 해 주세요 (급하면 원장님께 잠금 풀기를 요청)' }; }
   var u = roster_().filter(function (x) { return x.id.toLowerCase() === id; })[0];
   if (!u || !checkPw_(u.pw, pw)) {
     st.n = (st.n || 0) + 1; st.until = st.n >= 20 ? Date.now() + 6 * 3600e3 : st.n >= 5 ? Date.now() + 15 * 60e3 : 0;
-    C.put(fk, JSON.stringify(st), 21600);
+    C.put(fk, JSON.stringify(st), 21600); authLog_(id, false, '실패');
     return { ok: false, msg: '명단에 없는 아이디이거나 비밀번호가 맞지 않습니다' };
   }
-  C.remove(fk);
+  C.remove(fk); authLog_(id, true);
   /* 글자 그대로 적힌 비밀번호는 첫 로그인 때 자동으로 암호화해 시트에서 지움 */
   if (u.pw.indexOf(HASH_PREFIX) !== 0) {
     try { var h = hashPw_(String(pw)); SpreadsheetApp.getActive().getSheetByName(ROSTER).getRange(u.row, 3).setValue(h); u.pw = h; } catch (e) {}
@@ -267,7 +277,7 @@ function writeCol_(c, rows) {
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books'] : u.role === 'support' ? ['makeups', 'attendance'] : [];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults'] : u.role === 'support' ? ['makeups', 'attendance', 'consults'] : [];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = readCol_(c);
   });
@@ -288,7 +298,7 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(화면설정·교재 제외) · 선생님 공지·출석·보강 · 지원팀 공지·차량 */
-  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles'], staff: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups'], support: ['notices', 'birthdays', 'vehicles'] };
+  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'consults'], staff: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'consults'], support: ['notices', 'birthdays', 'vehicles'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
