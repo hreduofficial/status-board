@@ -327,7 +327,7 @@ function screenView_(c, rows) {
 /* 회원명단 → 입력 화면의 학생명 자동 영어 이름 (이름·영어 이름·연령만 보냄, 송출·지원팀 제외) */
 function parseBirth_(t) {
   t = String(t || '').trim();
-  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{2})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/) || t.match(/^(\d{2})(\d{2})(\d{2})$/);
   if (!m) return null;
   var mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
   return { month: mo, day: d };
