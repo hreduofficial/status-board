@@ -353,7 +353,7 @@ function birthdaysFromMembers_() {
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['makeups', 'pubMakeups', 'attendance', 'consults', 'requests', 'books'] : u.role === 'staff' ? ['consults', 'vehicles'] : u.role === 'admin' ? [] : ['consults'];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books'] : u.role === 'staff' ? ['consults', 'vehicles'] : u.role === 'admin' ? [] : ['consults'];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
@@ -379,24 +379,22 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(상담·화면설정 제외) · 선생님 출석·보강 · 지원팀 없음(공지·차량 보기만) */
-  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: [] };
+  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: ['makeups', 'pubMakeups'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    /* 선생님: 처음 입력된 보강 일정은 완료 표시만 가능, 직접 등록한(src=staff) 일정은 자유롭게 */
-    if (u.role === 'staff') {
+    /* 선생님·지원팀: 보강 일정은 보기와 '보강 완료' 표시만 가능 (등록·수정·삭제 불가) */
+    if (u.role === 'staff' || u.role === 'support') {
       var cache = {};
       ops.forEach(function (o) {
         if (o.col !== 'makeups' && o.col !== 'pubMakeups') return;
         var rows = cache[o.col] = cache[o.col] || readCol_(o.col), old = null;
         for (var k = 0; k < rows.length; k++) if (rows[k].id === String(o.id)) { old = rows[k]; break; }
-        if (old && old.src !== 'staff') {
-          if (o.del) throw new Error('처음 입력된 보강 일정은 원장님·팀장님만 수정·삭제할 수 있습니다');
-          o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
-        } else if (!o.del) { o.obj = o.obj || {}; o.obj.src = 'staff'; }
+        if (!old || o.del) throw new Error('보강 일정은 원장님·팀장님만 등록·수정·삭제할 수 있습니다 (보강 완료 표시만 가능)');
+        o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
       });
     }
     /* 교재 요청: 원장님 외에는 새 요청 올리기와, 내가 올린 '요청' 상태 건 취소만 가능 (상태 변경·남의 요청 삭제 불가) */
