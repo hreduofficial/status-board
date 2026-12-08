@@ -1416,7 +1416,7 @@ document.querySelectorAll('form').forEach(f=>{
   /* 연령(세는 나이) → 학년: 5~7세는 그대로, 8세=초1 … 13세=초6, 14세=중1 … 16세=중3 */
   const gradeOf=a=>{a=parseInt(a,10);if(!(a>0))return '';if(a<=7)return a>=5?a+'세':'';if(a<=13)return '초'+(a-7);if(a<=16)return '중'+(a-13);return ''};
   const dl=document.createElement('datalist');dl.id='memList';document.body.appendChild(dl);
-  const hints=[];const showHints=()=>{const n=((typeof Store!=='undefined'&&Store.data&&Store.data.members)||[]).length;hints.forEach(h=>{h.textContent=n?'회원명단 '+n+'명 연결됨':'회원명단이 비어 있거나 불러오지 못했습니다';h.style.color=n?'#12705F':'#C0392B'})};
+  const hints=[];const showHints=()=>{const n=((typeof Store!=='undefined'&&Store.data&&Store.data.members)||[]).length;hints.forEach(h=>{h.style.display=(Store.user&&Store.user.role==='admin')?'':'none';h.textContent=n?'회원명단 '+n+'명 연결됨':'회원명단이 비어 있거나 불러오지 못했습니다';h.style.color=n?'#12705F':'#C0392B'})};
   const mem=()=>(typeof Store!=='undefined'&&Store.data&&Store.data.members)||[];
   const fill=()=>{const m=mem(),k=m.map(x=>x.name+'/'+x.en).join('|');if(dl.dataset.k===k)return;dl.dataset.k=k;dl.innerHTML='';m.forEach(x=>{const o=document.createElement('option');o.value=x.name;if(x.en)o.label=x.name+'  ·  '+x.en;dl.appendChild(o)})};
   pairs.forEach(([n,e,g])=>{const a=document.getElementById(n),b=document.getElementById(e),gs=document.getElementById(g);if(!a||!b)return;
