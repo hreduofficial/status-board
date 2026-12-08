@@ -163,8 +163,8 @@ body.role-admin .roomctl{display:flex}
 .b-head h1 small{font-family:var(--f-ko);font-size:.42em;color:#fff;font-weight:700;letter-spacing:0;margin-left:.6em;vertical-align:.35em}
 .b-head .brand img{height:5.2vh}
 .b-clock{text-align:right}
-.b-clock .time{font-family:var(--f-en);font-weight:600;font-size:6.4vh;line-height:1;color:var(--mint);font-variant-numeric:tabular-nums}
-.b-clock .date{font-size:2.1vh;margin-top:.7vh;color:rgba(255,255,255,.88);font-weight:500}
+.b-clock .time{font-family:var(--f-en);font-weight:600;font-size:7.2vh;line-height:1;color:var(--mint);font-variant-numeric:tabular-nums}
+.b-clock .date{font-size:3.4vh;margin-top:.9vh;color:#fff;font-weight:700;letter-spacing:.02em;white-space:nowrap}
 .b-main{flex:1;min-height:0;display:grid;gap:1.4vw;padding:2vh 1.8vw 1.6vh}
 .panel{min-height:0;display:flex;flex-direction:column;gap:1vh;background:#fff;border-radius:2vh;padding:1.4vh 1.1vw;box-shadow:0 .3vh 1.8vh rgba(18,112,95,.09)}
 .p-bar{display:flex;align-items:center;gap:.8vw;background:var(--green);color:#fff;border-radius:1.4vh;padding:1vh 1.2vw;font-size:2.7vh;flex:none}
@@ -338,6 +338,20 @@ body.pv #board{position:fixed!important;inset:0;min-height:0;z-index:40;transfor
 body.pv .b-tools{display:none}
 .pv-shade{position:fixed;inset:0;background:rgba(12,40,34,.72);z-index:39;display:flex;align-items:flex-start;justify-content:center;gap:10px;padding:2.4vh 16px 0}
 .pv-shade b{color:#fff;font-size:15px;font-weight:700}
+
+.bdbox{flex:1;min-height:0;display:flex;flex-direction:column;background:#FFF0F5;border-radius:1.8vh;overflow:hidden;box-shadow:0 .4vh 1.6vh rgba(200,60,110,.18)}
+.bdbox[hidden]{display:none}
+.bv-bar{flex:none;background:var(--pink);color:#fff;font-weight:900;font-size:2.8vh;padding:1vh 1.2vw;display:flex;align-items:center;gap:.8vw}
+.bv-bar small{margin-left:auto;font-family:var(--f-en);font-weight:700;font-size:.8em;opacity:.95}
+.bv-vp{flex:1;min-height:0;overflow:hidden;position:relative;mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)}
+.bv-run{position:absolute;left:0;right:0;top:0;animation:bvup 20s linear infinite}
+.bv-it{display:flex;align-items:baseline;justify-content:center;gap:1.2vw;padding:1.3vh 1vw;font-size:3.6vh;white-space:nowrap}
+.bv-it i{font-style:normal;font-family:var(--f-en);font-weight:700;color:var(--pink);font-size:.8em}
+.bv-it b{font-weight:900;color:var(--ink)}
+.bv-it em{font-style:normal;font-family:var(--f-en);font-weight:600;color:var(--green)}
+.bv-it u{text-decoration:none;font-weight:900;color:#fff;background:var(--pink);border-radius:999px;padding:.1em .7em;font-size:.7em}
+@keyframes bvup{to{transform:translateY(-50%)}}
+@media (prefers-reduced-motion:reduce){.bv-run{animation:none}}
 </style>
 </head>
 <body>
@@ -605,7 +619,7 @@ body.pv .b-tools{display:none}
     <div class="b-side" style="order:2">
     <div class="panel mk">
       <div class="p-bar"><b>오늘의 보강 학생</b><span class="cnt" id="mkCnt"></span><span class="pg" id="mkPg"></span></div>
-      <div class="p-cols" id="mkCols"><span>시간</span><span>학생</span><span>Room · 담당</span><span>상태</span></div>
+      <div class="p-cols" id="mkCols"><span>Time</span><span>Student</span><span>Class·Teacher</span><span>Status</span></div>
       <div class="p-list" id="mkList"></div>
     </div>
     </div>
@@ -614,9 +628,9 @@ body.pv .b-tools{display:none}
         <div class="p-bar"><b>오늘의 공지사항</b><span class="cnt" id="ntCnt"></span><span class="pg" id="ntPg"></span></div>
         <div class="n-list" id="ntList"></div>
       </div>
+      <div class="bdbox" id="bdbox" hidden><div class="bv-bar"><span>🎉 Happy Birthday!</span><small id="bdvMon"></small></div><div class="bv-vp" id="bdvVp"><div class="bv-run" id="bdvRun"></div></div></div>
     </div>
   </div>
-  <div class="bday" id="bday" hidden><div class="bd-tk"><div class="bd-run" id="bdRun"></div></div></div>
   <div class="b-ticker"><i class="progress" id="prog"></i><div class="tk"><span id="ticker"></span></div></div>
   <div class="b-tools"><button class="btn sm" id="backBtn">입력 화면으로</button><button class="btn sm" id="fsBtn">전체화면</button></div>
 </section>
@@ -1330,13 +1344,14 @@ function render(){
   const a=B.fill(q('#mkList'),{rows:mk,per:+s.perPage||7,html:i=>B.makeupRow(i,false),empty:['오늘 보강 일정 없음','보강이 등록되면 여기에 자동으로 표시됩니다'],pgEl:q('#mkPg')});
   const b=B.noticeCards(q('#ntList'),ns,+s.noticePer||3,q('#ntPg'));
   const cm=new Date().getMonth()+1,bd=(Store.data.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
-  q('#bday').hidden=!bd.length;
+  const bdb=q('#bdbox');bdb.hidden=!bd.length;
   const key=cm+'|'+bd.map(x=>[x.id,x.name,x.en,x.day].join('/')).join(',');
-  if(bd.length&&q('#bdRun').dataset.k!==key){const bm=n=>{n=String(n||'').trim();const sx=(n.match(/\d+$/)||[''])[0],t=sx?n.slice(0,n.length-sx.length):n;return (t.length<3?B.maskName(t):t[0]+'X'.repeat(t.length-2)+t[t.length-1])+sx};
-    const base=bd.map(x=>`<span class="bd-it"><i>🎂 Happy Birthday!</i><b>${B.esc(bm(x.name))}</b>${x.en?`<em>${B.esc(x.en)}</em>`:''}</span>`).join('');
-    const one=base.repeat(Math.max(1,Math.ceil(6/bd.length)));
-    const run=q('#bdRun');run.dataset.k=key;run.innerHTML=`<div class="bd-seq">${one}</div><div class="bd-seq" aria-hidden="true">${one}</div>`;
-    run.style.animationDuration=Math.max(20,bd.length*Math.max(1,Math.ceil(6/bd.length))*5)+'s'}
+  const td=new Date().getDate();window.__bdToday=bd.some(x=>+x.day===td);
+  if(bd.length&&q('#bdvRun').dataset.k!==key){const bm=n=>{n=String(n||'').trim();const sx=(n.match(/\d+$/)||[''])[0],t=sx?n.slice(0,n.length-sx.length):n;return (t.length<3?B.maskName(t):t[0]+'X'.repeat(t.length-2)+t[t.length-1])+sx};
+    const base=bd.map(x=>`<div class="bv-it">${x.day?`<i>${cm}/${+x.day}</i>`:''}<b>${B.esc(bm(x.name))}</b>${x.en?`<em>${B.esc(x.en)}</em>`:''}${+x.day===td?'<u>🎂 오늘!</u>':''}</div>`).join('');
+    const rep=Math.max(1,Math.ceil(10/bd.length)),one=base.repeat(rep),run=q('#bdvRun');run.dataset.k=key;q('#bdvMon').textContent=cm+'월';
+    run.innerHTML=`<div class="bv-seq">${one}</div><div class="bv-seq" aria-hidden="true">${one}</div>`;
+    run.style.animationDuration=Math.max(16,bd.length*rep*3.2)+'s'}
   return Math.max(a,b);
 }
 B.startBoard({render,root:q('#board')});
@@ -1414,6 +1429,30 @@ document.querySelectorAll('form').forEach(f=>{
     el.querySelector('[data-go]').onclick=()=>{el.remove();try{const b=document.querySelector('[data-tab="mk"],[data-t="mk"]');if(b)b.click()}catch(e){}};
   }
   try{Store.on(chk)}catch(e){}setTimeout(chk,1500);
+})();
+</script>
+<script>
+/* 생월자 박스 폭죽 (송출 화면이 열려 있고 이달 생월자가 있을 때만, 오늘이 생일이면 더 크게) */
+(function(){
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let cv,ctx,P=[],raf=0;
+  const COL=['#FF6FA5','#FFD23F','#3DDC97','#4DA3FF','#B388FF','#FF9A3C','#ffffff'];
+  function size(){if(cv){cv.width=innerWidth;cv.height=innerHeight}}
+  function ensure(){if(cv)return;cv=document.createElement('canvas');cv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:90';document.body.appendChild(cv);ctx=cv.getContext('2d');size()}
+  addEventListener('resize',size);
+  function burst(x,y,big){const n=big?70:46,c=COL[Math.random()*COL.length|0],c2=COL[Math.random()*COL.length|0];
+    for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.2,s=(big?7:5)+Math.random()*4;P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:.12,life:60+Math.random()*30,t:0,c:i%2?c:c2,r:2+Math.random()*2,k:0})}
+    for(let i=0;i<(big?40:24);i++)P.push({x,y,vx:(Math.random()-.5)*9,vy:-Math.random()*9-2,g:.22,life:90+Math.random()*50,t:0,c:COL[Math.random()*COL.length|0],w:6+Math.random()*5,h:3+Math.random()*3,rot:Math.random()*6,vr:(Math.random()-.5)*.4,k:1});
+    if(!raf)raf=requestAnimationFrame(tick)}
+  function tick(){ctx.clearRect(0,0,cv.width,cv.height);P=P.filter(p=>p.t<p.life);
+    P.forEach(p=>{p.t++;p.vx*=.985;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;ctx.globalAlpha=Math.max(0,1-p.t/p.life);ctx.fillStyle=p.c;
+      if(p.k){p.rot+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}});
+    ctx.globalAlpha=1;if(P.length)raf=requestAnimationFrame(tick);else{raf=0;ctx.clearRect(0,0,cv.width,cv.height)}}
+  function go(){if(reduce)return;const b=document.getElementById('bdbox'),bd=document.getElementById('board');if(!b||b.hidden||!bd||bd.hidden)return;
+    const r=b.getBoundingClientRect();if(!r.width||!r.height)return;ensure();const big=!!window.__bdToday,n=big?2:1;
+    for(let i=0;i<n;i++)setTimeout(()=>burst(r.left+r.width*(.15+Math.random()*.7),r.top+r.height*(.05+Math.random()*.55),big),i*600)}
+  setInterval(go,4500);setTimeout(go,1800);
+  window.__bdBurst=go;
 })();
 </script>
 </body>
