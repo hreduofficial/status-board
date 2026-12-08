@@ -1457,26 +1457,37 @@ document.querySelectorAll('form').forEach(f=>{
 })();
 </script>
 <script>
-/* 생월자 박스 폭죽 (송출 화면이 열려 있고 이달 생월자가 있을 때만, 오늘이 생일이면 더 크게) */
+/* 생월자 박스 효과: 불꽃놀이 → 꽃가루 비 → 파티 폭죽을 번갈아 (송출 화면이 열려 있고 이달 생월자가 있을 때만, 오늘이 생일이면 더 풍성하게) */
 (function(){
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let cv,ctx,P=[],raf=0;
+  let cv,ctx,P=[],raf=0,step=0;
   const COL=['#FF6FA5','#FFD23F','#3DDC97','#4DA3FF','#B388FF','#FF9A3C','#ffffff'];
+  const rc=()=>COL[Math.random()*COL.length|0];
   function size(){if(cv){cv.width=innerWidth;cv.height=innerHeight}}
   function ensure(){if(cv)return;cv=document.createElement('canvas');cv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:90';document.body.appendChild(cv);ctx=cv.getContext('2d');size()}
   addEventListener('resize',size);
-  function burst(x,y,big){const n=big?70:46,c=COL[Math.random()*COL.length|0],c2=COL[Math.random()*COL.length|0];
-    for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.2,s=(big?7:5)+Math.random()*4;P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:.12,life:60+Math.random()*30,t:0,c:i%2?c:c2,r:2+Math.random()*2,k:0})}
-    for(let i=0;i<(big?40:24);i++)P.push({x,y,vx:(Math.random()-.5)*9,vy:-Math.random()*9-2,g:.22,life:90+Math.random()*50,t:0,c:COL[Math.random()*COL.length|0],w:6+Math.random()*5,h:3+Math.random()*3,rot:Math.random()*6,vr:(Math.random()-.5)*.4,k:1});
-    if(!raf)raf=requestAnimationFrame(tick)}
+  const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
+  const paper=(x,y,vx,vy,o)=>P.push(Object.assign({x,y,vx,vy,g:.1,drag:.99,life:150,t:0,c:rc(),w:6+Math.random()*6,h:3+Math.random()*4,rot:Math.random()*6,vr:(Math.random()-.5)*.3,sw:.05+Math.random()*.08,ph:Math.random()*6,k:1},o||{}));
+  function fireworks(r,big){const bursts=big?2:1;
+    for(let b=0;b<bursts;b++)setTimeout(()=>{const x=r.left+r.width*(.15+Math.random()*.7),y=r.top+r.height*(.05+Math.random()*.5),n=big?70:48,c=rc(),c2=rc();
+      for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.2,s=(big?7:5)+Math.random()*4;P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:.12,drag:.985,life:60+Math.random()*30,t:0,c:i%2?c:c2,r:2+Math.random()*2,k:0})}
+      kick()},b*550)}
+  function rain(r,big){const n=big?110:80;
+    for(let i=0;i<n;i++)paper(r.left+Math.random()*r.width,r.top-10-Math.random()*r.height*.9,(Math.random()-.5)*1.2,.8+Math.random()*1.6,{g:.012,drag:1,life:210+Math.random()*80,w:5+Math.random()*6});
+    kick()}
+  function popper(r,big){[[r.left+12,r.bottom-12,1],[r.right-12,r.bottom-12,-1]].forEach(([x,y,d])=>{const n=big?55:40;
+      for(let i=0;i<n;i++){const a=-Math.PI/2+d*(.2+Math.random()*.6),s=9+Math.random()*8;paper(x,y,Math.cos(a)*s,Math.sin(a)*s,{g:.2,drag:.975,life:120+Math.random()*50})}});
+    kick()}
   function tick(){ctx.clearRect(0,0,cv.width,cv.height);P=P.filter(p=>p.t<p.life);
-    P.forEach(p=>{p.t++;p.vx*=.985;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;ctx.globalAlpha=Math.max(0,1-p.t/p.life);ctx.fillStyle=p.c;
-      if(p.k){p.rot+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}});
+    P.forEach(p=>{p.t++;p.vx*=p.drag;p.vy=p.vy*p.drag+p.g;if(p.k)p.vx+=Math.sin(p.t*p.sw+p.ph)*.07;p.x+=p.vx;p.y+=p.vy;
+      ctx.globalAlpha=Math.max(0,Math.min(1,(p.life-p.t)/30));ctx.fillStyle=p.c;
+      if(p.k){p.rot+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(1,Math.abs(Math.cos(p.t*p.sw*2+p.ph))*.8+.2);ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}
+      else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}});
     ctx.globalAlpha=1;if(P.length)raf=requestAnimationFrame(tick);else{raf=0;ctx.clearRect(0,0,cv.width,cv.height)}}
+  const SEQ=[fireworks,rain,popper,fireworks,popper,rain];
   function go(){if(reduce)return;const b=document.getElementById('bdbox'),bd=document.getElementById('board');if(!b||b.hidden||!bd||bd.hidden)return;
-    const r=b.getBoundingClientRect();if(!r.width||!r.height)return;ensure();const big=!!window.__bdToday,n=big?2:1;
-    for(let i=0;i<n;i++)setTimeout(()=>burst(r.left+r.width*(.15+Math.random()*.7),r.top+r.height*(.05+Math.random()*.55),big),i*600)}
-  setInterval(go,4500);setTimeout(go,1800);
+    const r=b.getBoundingClientRect();if(!r.width||!r.height)return;ensure();SEQ[step++%SEQ.length](r,!!window.__bdToday)}
+  (function loop(){go();setTimeout(loop,3200+Math.random()*2600)})();
   window.__bdBurst=go;
 })();
 </script>
