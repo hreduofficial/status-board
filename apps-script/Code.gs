@@ -30,6 +30,7 @@ var LABELS = {
   src: '등록 구분', birth: '생년월일', status: '상태', makeupId: '연결된 보강', createdAt: '만든 때', updatedAt: '고친 때', by: '입력한 사람'
 };
 var SESSION_DAYS = 30;
+var SCREEN_SESSION_DAYS = 3650;   /* 송출 계정(로비 TV)은 사실상 로그아웃되지 않게 10년 */
 
 /* ---------- 웹앱 ---------- */
 function doGet(e) {
@@ -201,7 +202,7 @@ function login(id, pw) {
     try { var h = hashPw_(String(pw)); SpreadsheetApp.getActive().getSheetByName(ROSTER).getRange(u.row, 3).setValue(h); u.pw = h; } catch (e) {}
   }
   var token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
-  var sess = { id: u.id, exp: Date.now() + SESSION_DAYS * 864e5, at: Date.now(), pv: pwStamp_(u.pw) };
+  var sess = { id: u.id, exp: Date.now() + (u.role === 'screen' ? SCREEN_SESSION_DAYS : SESSION_DAYS) * 864e5, at: Date.now(), pv: pwStamp_(u.pw) };
   PropertiesService.getScriptProperties().setProperty('s:' + token, JSON.stringify(sess));
   return { ok: true, token: token, user: { name: u.name, id: u.id, role: u.role } };
 }
@@ -247,9 +248,10 @@ function whoSlow_(token) {
   var P = PropertiesService.getScriptProperties();
   var raw = P.getProperty('s:' + token); if (!raw) throw new Error('LOGIN');
   var s = JSON.parse(raw), epoch = +(P.getProperty('epoch') || 0);
-  if (s.exp < Date.now() || s.at < epoch) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
+  if (s.at < epoch) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
   var u = roster_().filter(function (x) { return x.id.toLowerCase() === String(s.id).toLowerCase(); })[0];
-  if (!u || (s.pv && s.pv !== pwStamp_(u.pw))) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
+  /* 기간 만료는 송출 계정에는 적용하지 않음 (이전에 만든 30일 로그인도 계속 유지) */
+  if (!u || (s.exp < Date.now() && u.role !== 'screen') || (s.pv && s.pv !== pwStamp_(u.pw))) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
   return u;
 }
 function logout(token) { if (token) { PropertiesService.getScriptProperties().deleteProperty('s:' + token); CacheService.getScriptCache().remove('ok:' + epoch_() + ':' + token); } return { ok: true }; }
