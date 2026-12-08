@@ -20,7 +20,7 @@ var TABS = {
 var ROSTER = '어드민명단';
 var OLD_ROSTER = '명단';   /* 예전 이름: 처음 실행 때 어드민명단으로 바꿉니다 */
 var MEMBERS = '회원명단';
-var MEMBERS_HEAD = ['이름', '영어 이름', '연령', '연락처'];
+var MEMBERS_HEAD = ['이름', '영어 이름', '연령', '연락처', '생년월일'];
 var ROSTER_HEAD = ['이름', '아이디', '비밀번호', '권한', '메모'];
 /* 시트 첫 줄에 보이는 이름 (괄호 안은 프로그램이 쓰는 이름이라 지우지 마세요) */
 var LABELS = {
@@ -106,18 +106,22 @@ function logoutAll() { ownerOnly_(); var e = String(Date.now()); PropertiesServi
 
 function ensureSheets_(force) {
   var P = PropertiesService.getScriptProperties();
-  if (!force && P.getProperty('init3') === '1') return;
+  if (!force && P.getProperty('init4') === '1') return;
   var ss = SpreadsheetApp.getActive();
   var r = ss.getSheetByName(ROSTER), old = ss.getSheetByName(OLD_ROSTER);
   if (!r && old) { old.setName(ROSTER); r = old; }
   var ob = ss.getSheetByName('생월자');
   if (ob && !ss.getSheetByName(TABS.birthdays)) ob.setName(TABS.birthdays);
   var mo = ss.getSheetByName(MEMBERS);
+  if (mo) {
+    var hd = mo.getRange(1, 1, 1, Math.max(1, mo.getLastColumn())).getValues()[0].map(function (x) { return String(x).trim(); });
+    if (hd.indexOf('생년월일') < 0) { var bc = hd.length + 1; mo.getRange(1, bc).setValue('생년월일').setFontWeight('bold').setBackground('#E3F1EC'); mo.getRange(1, bc, mo.getMaxRows(), 1).setNumberFormat('@'); mo.getRange(1, bc).setNote('예) 2016-03-05 (해당 월의 생일 학생이 송출 화면 생월자 박스에 나옵니다)'); }
+  }
   if (mo && String(mo.getRange('C1').getValue()) === '학년') mo.getRange('C1').setValue('연령');
   if (!ss.getSheetByName(MEMBERS)) {
     var m = ss.insertSheet(MEMBERS, 1);
     m.getRange(1, 1, 1, MEMBERS_HEAD.length).setValues([MEMBERS_HEAD]).setFontWeight('bold').setBackground('#E3F1EC');
-    m.getRange('A:D').setNumberFormat('@'); m.setFrozenRows(1); m.setColumnWidths(1, 4, 140);
+    m.getRange('A:E').setNumberFormat('@'); m.setFrozenRows(1); m.setColumnWidths(1, 5, 140);
   }
   if (!r) {
     r = ss.insertSheet(ROSTER, 0);
@@ -136,7 +140,7 @@ function ensureSheets_(force) {
       s.getRange(1, 1).setValue(head_('id')); styleHead_(s, 1); s.setFrozenRows(1);
     }
   });
-  P.setProperty('init3', '1');
+  P.setProperty('init4', '1');
 }
 /* 처음 만들 때만 쓰는 임시 비밀번호 (헷갈리는 글자 O 0 I l 제외) */
 function randomPw_() {
@@ -321,9 +325,30 @@ function screenView_(c, rows) {
   return rows;
 }
 /* 회원명단 → 입력 화면의 학생명 자동 영어 이름 (이름·영어 이름·연령만 보냄, 송출·지원팀 제외) */
-function readMembers_() {
+function parseBirth_(t) {
+  t = String(t || '').trim();
+  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (!m) return null;
+  var mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return { month: mo, day: d };
+}
+/* 회원명단 한 줄씩: 제목 줄의 이름(이름·영어 이름·연령·생년월일)으로 열을 찾으므로 열 순서를 바꿔도 됩니다 */
+function memberRows_() {
   var s = SpreadsheetApp.getActive().getSheetByName(MEMBERS); if (!s || s.getLastRow() < 2) return [];
-  return s.getRange(2, 1, s.getLastRow() - 1, 3).getDisplayValues().filter(function (r) { return String(r[0]).trim(); }).map(function (r) { return { name: String(r[0]).trim(), en: String(r[1]).trim(), age: String(r[2]).trim() }; });
+  var v = s.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim(); });
+  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iB = h.indexOf('생년월일');
+  if (iN < 0) iN = 0; if (iE < 0) iE = 1; if (iA < 0) iA = 2;
+  var out = [];
+  for (var i = 1; i < v.length; i++) {
+    var name = String(v[i][iN] || '').trim(); if (!name) continue;
+    out.push({ row: i + 1, name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: iB >= 0 ? parseBirth_(v[i][iB]) : null });
+  }
+  return out;
+}
+function readMembers_() { return memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age }; }); }
+/* 생년월일이 적힌 회원은 생월자 명단에 자동으로 들어갑니다 (송출 화면이 이번 달만 골라 보여 줌) */
+function birthdaysFromMembers_() {
+  return memberRows_().filter(function (m) { return m.birth; }).map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
 }
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
@@ -332,6 +357,10 @@ function loadAll(token) {
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
+  var autoBd = birthdaysFromMembers_(), seen = {}, isScr = u.role === 'screen';
+  autoBd.forEach(function (b) { seen[isScr ? maskName_(b.name) : b.name] = 1; });
+  if (isScr) autoBd = screenView_('birthdays', autoBd);
+  out.birthdays = autoBd.concat((out.birthdays || []).filter(function (b) { return !seen[b.name]; }));
   out.members = (u.role === 'admin' || u.role === 'manager' || u.role === 'staff') ? readMembers_() : [];
   return JSON.stringify(out);
 }

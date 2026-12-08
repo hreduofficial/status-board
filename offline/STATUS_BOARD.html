@@ -879,7 +879,7 @@ function renderBd(){const cm=new Date().getMonth()+1,all=D.birthdays||[];let a=a
   $('#bdCount').textContent=`${cm}월 생월자 ${all.filter(x=>+x.month===cm).length}명 · 전체 ${all.length}명`;
   $('#bdList').innerHTML=a.length?a.map(x=>`<li data-id="${esc(x.id)}"><div class="lt">${+x.month}/${x.day?+x.day:'-'}<small>${x.birth?x.birth.slice(0,4)+'년':''}</small></div>
     <div class="lm"><b>${esc(x.name)}</b>${x.en?`<span class="en">${esc(x.en)}</span>`:''}${x.grade?` <span class="pill wait">${esc(x.grade)}</span>`:''}</div>
-    <div class="acts"><button type="button" class="btn sm" data-act="edit">수정</button><button type="button" class="btn sm danger" data-act="del">삭제</button></div></li>`).join('')
+    ${x.auto?'<div class="acts"><span class="hint">회원명단 연동</span></div>':'<div class="acts"><button type="button" class="btn sm" data-act="edit">수정</button><button type="button" class="btn sm danger" data-act="del">삭제</button></div>'}</li>`).join('')
     :`<li class="empty" style="display:block">${S.bdFilter==='month'?cm+'월 생월자가 없습니다':'등록된 생월자가 없습니다'}</li>`}
 $('#bdFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.bdFilter=b.dataset.f;segOn('#bdFilter',S.bdFilter);renderBd()}});
 function resetBd(){S.bdEdit=null;$('#bdForm').reset();$('#bdTitleH').textContent='학생 생일 넣기';$('#bdSubmit').textContent='등록'}
