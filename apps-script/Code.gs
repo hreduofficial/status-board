@@ -1,7 +1,7 @@
 /**
  * STATUS BOARD · 구글 시트판 서버 (Google Apps Script)
  * 이 스크립트는 구글 시트에 붙여 쓰는 것입니다 (시트 메뉴 확장 프로그램 > Apps Script).
- * - '명단' 탭에 있는 사람만 로그인할 수 있습니다.
+ * - '어드민명단' 탭에 있는 사람만 로그인할 수 있습니다.
  * - 공지사항 · 출석사항 · 보강일정 · 차량변동 · 생월자 · 화면설정이 각 탭에 저장됩니다.
  */
 
@@ -11,13 +11,16 @@ var TABS = {
   makeups: '보강일정',
   pubMakeups: '보강일정_송출용',
   vehicles: '차량변동',
-  birthdays: '생월자',
+  birthdays: '생월자 명단',
   settings: '화면설정',
   requests: '교재요청',
   books: '교재목록',
   consults: '상담사항'
 };
-var ROSTER = '명단';
+var ROSTER = '어드민명단';
+var OLD_ROSTER = '명단';   /* 예전 이름: 처음 실행 때 어드민명단으로 바꿉니다 */
+var MEMBERS = '회원명단';
+var MEMBERS_HEAD = ['이름', '영어 이름', '연령', '연락처'];
 var ROSTER_HEAD = ['이름', '아이디', '비밀번호', '권한', '메모'];
 /* 시트 첫 줄에 보이는 이름 (괄호 안은 프로그램이 쓰는 이름이라 지우지 마세요) */
 var LABELS = {
@@ -63,6 +66,8 @@ function onOpen() {
     .addItem('로그인 잠금 풀기', 'clearLocks')
     .addItem('상담 알림 켜기 (메일·캘린더)', 'csInstall')
     .addItem('상담 알림 끄기', 'csUninstall')
+    .addItem('상담 알림 받는 메일 설정', 'csSetMails')
+    .addItem('상담 알림 시험 메일 보내기', 'csTestMail')
     .addToUi();
 }
 /* 웹앱 방문자가 google.script.run 으로 시트 관리 기능을 부르지 못하게: 시트 주인(메뉴·편집기)만 통과 */
@@ -76,17 +81,43 @@ function ownerOnly_() {
 function setup() {
   ownerOnly_();
   ensureSheets_(true);
+  installAgeTrigger_();
   var r = SpreadsheetApp.getActive().getSheetByName(ROSTER), v = r.getRange('D2:D200').getValues();
   r.getRange('D2:D200').setValues(v.map(function (x) { return [x[0] === '관리자' ? '원장님' : x[0]]; }));
   SpreadsheetApp.getActive().toast('명단 탭 권한 목록을 원장님·팀장님·선생님·지원팀·송출로 바꿨습니다.');
+}
+/* 회원명단 연령: 해가 바뀌면(1월 1일) 숫자로 적힌 연령에 1씩 더합니다. 같은 해에 두 번 올라가지 않게 막아 둡니다 */
+function addMemberAge() {
+  var P = PropertiesService.getScriptProperties(), y = String(new Date().getFullYear());
+  if (P.getProperty('ageYear') === y) return;
+  if (P.getProperty('ageYear') === null) { P.setProperty('ageYear', y); return; }   /* 처음 설정한 해는 올리지 않음 */
+  var s = SpreadsheetApp.getActive().getSheetByName(MEMBERS); if (!s || s.getLastRow() < 2) { P.setProperty('ageYear', y); return; }
+  var r = s.getRange(2, 3, s.getLastRow() - 1, 1), v = r.getValues();
+  r.setValues(v.map(function (x) { var t = String(x[0]).trim(); return [/^\d{1,3}$/.test(t) ? String(+t + 1) : x[0]]; }));
+  P.setProperty('ageYear', y);
+}
+function installAgeTrigger_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'addMemberAge') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('addMemberAge').timeBased().onMonthDay(1).atHour(1).create();   /* 매달 1일 새벽 1시에 확인, 해가 바뀐 첫 달에만 올림 */
+  addMemberAge();
 }
 function logoutAll() { ownerOnly_(); var e = String(Date.now()); PropertiesService.getScriptProperties().setProperty('epoch', e); CacheService.getScriptCache().put('epoch', e, 21600); SpreadsheetApp.getActive().toast('모든 PC가 다음에 다시 로그인해야 합니다.'); }
 
 function ensureSheets_(force) {
   var P = PropertiesService.getScriptProperties();
-  if (!force && P.getProperty('init') === '1') return;
+  if (!force && P.getProperty('init3') === '1') return;
   var ss = SpreadsheetApp.getActive();
-  var r = ss.getSheetByName(ROSTER);
+  var r = ss.getSheetByName(ROSTER), old = ss.getSheetByName(OLD_ROSTER);
+  if (!r && old) { old.setName(ROSTER); r = old; }
+  var ob = ss.getSheetByName('생월자');
+  if (ob && !ss.getSheetByName(TABS.birthdays)) ob.setName(TABS.birthdays);
+  var mo = ss.getSheetByName(MEMBERS);
+  if (mo && String(mo.getRange('C1').getValue()) === '학년') mo.getRange('C1').setValue('연령');
+  if (!ss.getSheetByName(MEMBERS)) {
+    var m = ss.insertSheet(MEMBERS, 1);
+    m.getRange(1, 1, 1, MEMBERS_HEAD.length).setValues([MEMBERS_HEAD]).setFontWeight('bold').setBackground('#E3F1EC');
+    m.getRange('A:D').setNumberFormat('@'); m.setFrozenRows(1); m.setColumnWidths(1, 4, 140);
+  }
   if (!r) {
     r = ss.insertSheet(ROSTER, 0);
     r.getRange(1, 1, 1, ROSTER_HEAD.length).setValues([ROSTER_HEAD]).setFontWeight('bold').setBackground('#12705F').setFontColor('#FFFFFF');
@@ -104,7 +135,7 @@ function ensureSheets_(force) {
       s.getRange(1, 1).setValue(head_('id')); styleHead_(s, 1); s.setFrozenRows(1);
     }
   });
-  P.setProperty('init', '1');
+  P.setProperty('init3', '1');
 }
 /* 처음 만들 때만 쓰는 임시 비밀번호 (헷갈리는 글자 O 0 I l 제외) */
 function randomPw_() {
@@ -278,13 +309,19 @@ function writeCol_(c, rows) {
 }
 
 /* 송출(로비 TV) 계정에는 화면에 쓰는 값만, 학생 이름은 가려서 보냄 (TV PC를 열어 봐도 전체 이름·생년월일·사유가 없음) */
-function maskName_(n) { n = String(n || '').trim(); if (n.length < 2) return n; if (n.length === 2) return n.charAt(0) + '*'; return n.charAt(0) + new Array(n.length - 1).join('*') + n.charAt(n.length - 1); }
+function maskName_(n) { n = String(n || '').trim(); var sx = (n.match(/\d+$/) || [''])[0]; if (sx) n = n.slice(0, n.length - sx.length); return maskBase_(n) + sx; }
+function maskBase_(n) { if (n.length < 2) return n; if (n.length === 2) return n.charAt(0) + '*'; return n.charAt(0) + new Array(n.length - 1).join('*') + n.charAt(n.length - 1); }
 function pick_(o, keys) { var r = { id: o.id }; keys.forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 function screenView_(c, rows) {
   if (c === 'pubMakeups') return rows.map(function (o) { var r = pick_(o, ['date', 'time', 'dur', 'en', 'room', 'teacher', 'done']); r.name = maskName_(o.name); return r; });
   if (c === 'birthdays') return rows.map(function (o) { var r = pick_(o, ['en', 'month', 'day']); r.name = maskName_(o.name); return r; });
   if (c === 'notices') return rows.filter(function (o) { return o.scope === 'public'; });
   return rows;
+}
+/* 회원명단 → 입력 화면의 학생명 자동 영어 이름 (이름·영어 이름·연령만 보냄, 송출·지원팀 제외) */
+function readMembers_() {
+  var s = SpreadsheetApp.getActive().getSheetByName(MEMBERS); if (!s || s.getLastRow() < 2) return [];
+  return s.getRange(2, 1, s.getLastRow() - 1, 3).getDisplayValues().filter(function (r) { return String(r[0]).trim(); }).map(function (r) { return { name: String(r[0]).trim(), en: String(r[1]).trim(), age: String(r[2]).trim() }; });
 }
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
@@ -293,6 +330,7 @@ function loadAll(token) {
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
+  out.members = (u.role === 'admin' || u.role === 'manager' || u.role === 'staff') ? readMembers_() : [];
   return JSON.stringify(out);
 }
 function version(token) { who_(token); return ver_(); }
