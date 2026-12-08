@@ -365,6 +365,8 @@ body.pv .b-tools{display:none}
 .fu-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:2.6vh;font-weight:700}
 @keyframes fuup{to{transform:translateY(-50%)}}
 @media (prefers-reduced-motion:reduce){.fu-run{animation:none}}
+
+.p-row .rm .tc{font-size:.85em;font-weight:700;color:var(--green);padding-left:0}
 </style>
 </head>
 <body>
@@ -632,7 +634,7 @@ body.pv .b-tools{display:none}
     <div class="b-side" style="order:2">
     <div class="panel mk">
       <div class="p-bar"><b>오늘의 보강 학생</b><span class="cnt" id="mkCnt"></span><span class="pg" id="mkPg"></span></div>
-      <div class="p-cols" id="mkCols"><span>Time</span><span>Student</span><span>Class·Teacher</span><span>Status</span></div>
+      <div class="p-cols" id="mkCols"><span>Time</span><span>Student</span><span>Teacher</span><span>Status</span></div>
       <div class="p-list" id="mkList"></div>
     </div>
     <div class="panel fu"><div class="p-bar"><b>향후의 보강 학생</b><span class="cnt" id="fuCnt"></span></div><div class="fu-vp" id="fuVp"><div class="fu-run" id="fuRun"></div><div class="fu-empty" id="fuEmpty" hidden>예정된 보강이 없습니다</div></div></div>
@@ -788,7 +790,7 @@ function fill(el,{rows,per,html,empty,pgEl}){
 }
 const C_MK='grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr) minmax(0,1.3fr) minmax(0,.9fr)';
 function makeupRow(i,masked){const [k,l]=mkStatus(i);const nm=masked?maskName(i.name):i.name;
-  return `<div class="p-row${k==='end'||k==='fin'?' past':''}" style="${C_MK}"><div class="tm">${i.time?`${esc(i.time)}<small>~${hm(endOf(i))} · ${durOf(i)}분</small>`:'미정<small>시간 추후 안내</small>'}</div><div class="nmw"><span class="nm">${esc(nm)}</span>${i.en?`<span class="en">${esc(i.en)}</span>`:''}</div><div class="rm">${roomHTML(i.room)}${i.teacher?`<span class="tc">${esc(i.teacher)}</span>`:''}</div><span class="st ${k}">${l}</span></div>`}
+  return `<div class="p-row${k==='end'||k==='fin'?' past':''}" style="${C_MK}"><div class="tm">${i.time?`${esc(i.time)}<small>~${hm(endOf(i))} · ${durOf(i)}분</small>`:'미정<small>시간 추후 안내</small>'}</div><div class="nmw"><span class="nm">${esc(nm)}</span>${i.en?`<span class="en">${esc(i.en)}</span>`:''}</div><div class="rm"><span class="tc">${i.teacher?esc(i.teacher):'-'}</span></div><span class="st ${k}">${l}</span></div>`}
 const C_AT='grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,1.2fr)';
 function attRow(a,makeups){const m=a.makeupId&&makeups.find(x=>x.id===a.makeupId);
   const mk=!m?'<div class="mk none">보강 미정</div>':m.done?`<div class="mk fin">보강 완료<small>${esc(md(m.date))}</small></div>`
@@ -1362,7 +1364,7 @@ function render(){
     q('#fuCnt').textContent=up.length?up.length+'명':'';q('#fuEmpty').hidden=!!up.length;
     if(fr.dataset.k!==fk){fr.dataset.k=fk;
       if(!up.length)fr.innerHTML='';
-      else{const base=up.map(x=>`<div class="fu-it"><i>${B.esc(B.md(x.date))}</i><span class="t">${x.time?B.esc(x.time):'미정'}</span><b>${B.esc(x.name)}${x.en?`<em>${B.esc(x.en)}</em>`:''}</b><span class="r">${B.esc(x.room||'')}</span></div>`).join('');
+      else{const base=up.map(x=>`<div class="fu-it"><i>${B.esc(B.md(x.date))}</i><span class="t">${x.time?B.esc(x.time):'미정'}</span><b>${B.esc(x.name)}${x.en?`<em>${B.esc(x.en)}</em>`:''}</b><span class="r">${B.esc(x.teacher||'-')}</span></div>`).join('');
         const rep=Math.max(1,Math.ceil(8/up.length)),one=base.repeat(rep);
         fr.innerHTML=`<div>${one}</div><div aria-hidden="true">${one}</div>`;fr.style.animationDuration=Math.max(16,up.length*rep*3)+'s'}}}
   const cm=new Date().getMonth()+1,bd=(Store.data.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
