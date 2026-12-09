@@ -346,10 +346,11 @@ body.pv .b-tools{display:none}
 .bv-bar small{margin-left:auto;font-family:var(--f-en);font-weight:700;font-size:.8em;opacity:.95}
 .bv-vp{flex:1;min-height:0;overflow:hidden;position:relative;mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)}
 .bv-run{position:absolute;left:0;right:0;top:0;animation:bvup 20s linear infinite}
-.bv-it{display:flex;align-items:baseline;justify-content:center;gap:1.2vw;padding:1.3vh 1vw;font-size:3.6vh;white-space:nowrap}
+.bv-it{display:flex;align-items:baseline;justify-content:flex-start;gap:1.2vw;padding:1.3vh 1.6vw;font-size:3.6vh;white-space:nowrap}
 .bv-it i{font-style:normal;font-family:var(--f-en);font-weight:700;color:var(--pink);font-size:.8em}
 .bv-it b{font-weight:900;color:var(--ink)}
 .bv-it em{font-style:normal;font-family:var(--f-en);font-weight:600;color:var(--green)}
+.bv-it s{text-decoration:none;font-weight:800;color:var(--pink);font-size:.62em}
 .bv-it u{text-decoration:none;font-weight:900;color:#fff;background:var(--pink);border-radius:999px;padding:.1em .7em;font-size:.7em}
 @keyframes bvup{to{transform:translateY(-50%)}}
 @media (prefers-reduced-motion:reduce){.bv-run{animation:none}}
@@ -638,7 +639,7 @@ body.pv .b-tools{display:none}
       <div class="p-cols" id="mkCols"><span>Time</span><span>Student</span><span>Teacher</span><span>Status</span></div>
       <div class="p-list" id="mkList"></div>
     </div>
-    <div class="panel fu"><div class="p-bar"><b>향후의 보강 학생</b><span class="cnt" id="fuCnt"></span></div><div class="fu-vp" id="fuVp"><div class="fu-run" id="fuRun"></div><div class="fu-empty" id="fuEmpty" hidden>예정된 보강이 없습니다</div></div></div>
+    <div class="panel fu"><div class="p-bar"><b>이번달 보강 학생</b><span class="cnt" id="fuCnt"></span></div><div class="fu-vp" id="fuVp"><div class="fu-run" id="fuRun"></div><div class="fu-empty" id="fuEmpty" hidden>이번 달 남은 보강이 없습니다</div></div></div>
     </div>
     <div class="b-side">
       <div class="panel nt">
@@ -1361,7 +1362,7 @@ function render(){
   const t=q('#ticker');if(t.textContent!==s.ticker)t.textContent=s.ticker||'';
   const a=B.fill(q('#mkList'),{rows:mk,per:+s.perPage||7,html:i=>B.makeupRow(i,false),empty:['오늘 보강 일정 없음','보강이 등록되면 여기에 자동으로 표시됩니다'],pgEl:q('#mkPg')});
   const b=B.noticeCards(q('#ntList'),ns,+s.noticePer||3,q('#ntPg'));
-  {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&x.date>t0).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
+  {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&x.date>t0&&String(x.date).slice(0,7)===t0.slice(0,7)).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
     const fk=t0+'|'+up.map(x=>[x.id,x.date,x.time,x.name,x.room].join('/')).join(','),fr=q('#fuRun');
     q('#fuCnt').textContent=up.length?up.length+'명':'';q('#fuEmpty').hidden=!!up.length;
     if(fr.dataset.k!==fk){fr.dataset.k=fk;
@@ -1374,7 +1375,7 @@ function render(){
   const key=cm+'|'+bd.map(x=>[x.id,x.name,x.en,x.day].join('/')).join(',');
   const td=new Date().getDate();window.__bdToday=bd.some(x=>+x.day===td);
   if(bd.length&&q('#bdvRun').dataset.k!==key){const bm=n=>{n=String(n||'').trim();const sx=(n.match(/\d+$/)||[''])[0],t=sx?n.slice(0,n.length-sx.length):n;return (t.length<3?B.maskName(t):t[0]+'X'.repeat(t.length-2)+t[t.length-1])+sx};
-    const base=bd.map(x=>`<div class="bv-it">${x.day?`<i>${cm}/${+x.day}</i>`:''}<b>${B.esc(bm(x.name))}</b>${x.en?`<em>${B.esc(x.en)}</em>`:''}${+x.day===td?'<u>🎂 오늘!</u>':''}</div>`).join('');
+    const base=bd.map(x=>`<div class="bv-it">${x.day?`<i>${cm}/${+x.day}</i>`:''}<b>${B.esc(bm(x.name))}</b>${x.en?`<em>${B.esc(x.en)}</em>`:''}<s>축하해요! 링키달러 선물받기!</s>${+x.day===td?'<u>🎂 오늘!</u>':''}</div>`).join('');
     const rep=Math.max(1,Math.ceil(10/bd.length)),one=base.repeat(rep),run=q('#bdvRun');run.dataset.k=key;q('#bdvMon').textContent=cm+'월';
     run.innerHTML=`<div class="bv-seq">${one}</div><div class="bv-seq" aria-hidden="true">${one}</div>`;
     run.style.animationDuration=Math.max(16,bd.length*rep*3.2)+'s'}
