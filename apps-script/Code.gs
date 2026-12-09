@@ -15,7 +15,8 @@ var TABS = {
   settings: '화면설정',
   requests: '교재요청',
   books: '교재목록',
-  consults: '상담사항'
+  consults: '상담사항',
+  rkd: 'RKD지급'
 };
 var ROSTER = '어드민명단';
 var OLD_ROSTER = '명단';   /* 예전 이름: 처음 실행 때 어드민명단으로 바꿉니다 */
@@ -320,7 +321,7 @@ function maskBase_(n) { if (n.length < 2) return n; if (n.length === 2) return n
 function pick_(o, keys) { var r = { id: o.id }; keys.forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 function screenView_(c, rows) {
   if (c === 'pubMakeups') return rows.map(function (o) { var r = pick_(o, ['date', 'time', 'dur', 'en', 'room', 'teacher', 'done']); r.name = maskName_(o.name); return r; });
-  if (c === 'birthdays') return rows.map(function (o) { var r = pick_(o, ['en', 'month', 'day']); r.name = maskName_(o.name); return r; });
+  if (c === 'birthdays') return rows.map(function (o) { var r = pick_(o, ['en', 'month', 'day', 'rkd']); r.name = maskName_(o.name); return r; });
   if (c === 'notices') return rows.filter(function (o) { return o.scope === 'public'; });
   return rows;
 }
@@ -353,14 +354,19 @@ function birthdaysFromMembers_() {
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books'] : u.role === 'staff' ? ['consults', 'vehicles'] : u.role === 'admin' ? [] : ['consults'];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books', 'rkd'] : u.role === 'staff' ? ['consults', 'vehicles', 'rkd'] : u.role === 'admin' ? [] : ['consults'];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
-  var autoBd = birthdaysFromMembers_(), seen = {}, isScr = u.role === 'screen';
+  /* RKD(링키달러) 지급 완료 표시: 이번 달 완료된 학생 이름 → 생월자 항목에 rkd:1 (송출 화면은 이름을 가려서 보내므로 여기서 미리 표시) */
+  var rkNow = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM'), rkDone = {};
+  readCol_('rkd').forEach(function (r) { if (r.month === rkNow && (r.done === true || r.done === 'true')) rkDone[r.name] = 1; });
+  var flagRk = function (b) { if (rkDone[b.name]) b.rkd = 1; return b; };
+  var autoBd = birthdaysFromMembers_().map(flagRk), seen = {}, isScr = u.role === 'screen';
+  var manualBd = readCol_('birthdays').map(flagRk); if (isScr) manualBd = screenView_('birthdays', manualBd);
   autoBd.forEach(function (b) { seen[isScr ? maskName_(b.name) : b.name] = 1; });
   if (isScr) autoBd = screenView_('birthdays', autoBd);
-  out.birthdays = autoBd.concat((out.birthdays || []).filter(function (b) { return !seen[b.name]; }));
+  out.birthdays = autoBd.concat(manualBd.filter(function (b) { return !seen[b.name]; }));
   out.members = (u.role === 'admin' || u.role === 'manager' || u.role === 'staff') ? readMembers_() : [];
   return JSON.stringify(out);
 }
@@ -379,7 +385,7 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(상담·화면설정 제외) · 선생님 출석·보강 · 지원팀 없음(공지·차량 보기만) */
-  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: ['makeups', 'pubMakeups'] };
+  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests', 'rkd'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: ['makeups', 'pubMakeups'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');

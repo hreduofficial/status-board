@@ -77,7 +77,7 @@ textarea{resize:vertical;width:100%}
 .tabs button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer;font-size:14.5px}
 .tabs button.on{background:#fff;color:var(--green)}
 .tabs button[data-tab]{color:#0B3B31;background:var(--tc,#d5dedb)}
-.tabs button[data-tab=nt]{--tc:#8EE3CF}.tabs button[data-tab=att]{--tc:#8FCBFF}.tabs button[data-tab=mk]{--tc:#F6C343}.tabs button[data-tab=vh]{--tc:#FFA766}.tabs button[data-tab=cs]{--tc:#FF8FB0}.tabs button[data-tab=bk]{--tc:#B9A3FF}.tabs button[data-tab=set]{--tc:#D5DEDB}
+.tabs button[data-tab=nt]{--tc:#8EE3CF}.tabs button[data-tab=att]{--tc:#8FCBFF}.tabs button[data-tab=mk]{--tc:#F6C343}.tabs button[data-tab=vh]{--tc:#FFA766}.tabs button[data-tab=cs]{--tc:#FF8FB0}.tabs button[data-tab=bk]{--tc:#B9A3FF}.tabs button[data-tab=rk]{--tc:#FFD166}.tabs button[data-tab=set]{--tc:#D5DEDB}
 .tabs button[data-tab]:hover{filter:brightness(1.06)}
 .tabs button[data-tab].on{background:#fff;color:var(--green);box-shadow:0 0 0 3px var(--tc)}
 #cStP button[data-v],#cFilter button[data-f=예정],#cFilter button[data-f=진행중],#cFilter button[data-f=완료]{border:1.5px solid var(--sc,#ccc);color:var(--sc,#555);background:#fff}
@@ -118,7 +118,7 @@ textarea{resize:vertical;width:100%}
 .picks button.room::before{display:none}
 .staff-note{display:none}
 body.role-staff .staff-note,body.role-support .staff-note{display:block}
-body.role-support #tabs [data-tab=bk]{display:none!important}
+body.role-support #tabs [data-tab=bk],body.role-staff #tabs [data-tab=rk],body.role-support #tabs [data-tab=rk]{display:none!important}
 body.role-staff #mForm,body.role-support #mForm,body.role-staff #mList [data-act=edit],body.role-staff #mList [data-act=del],body.role-staff #mList [data-act=chg],body.role-support #mList [data-act=edit],body.role-support #mList [data-act=del],body.role-support #mList [data-act=chg],body.role-staff #aList [data-act=mk]{display:none!important}
 body.role-staff #nForm,body.role-staff #bdCard .bd-tools,body.role-staff #nList .acts,body.role-staff #bdList .acts,body.role-support #nForm,body.role-support #bdCard .bd-tools,body.role-support #nList .acts,body.role-support #bdList .acts,body.role-support #vForm,body.role-support #vList .acts{display:none!important}
 .cs-badge{font-style:normal;background:#C2413A;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:5px;vertical-align:middle}
@@ -406,6 +406,7 @@ body.pv .b-tools{display:none}
   <button data-tab="vh">차량변동</button>
   <button data-tab="cs">상담사항<i class="cs-badge" id="csBadge" hidden></i></button>
   <button data-tab="bk">교재주문</button>
+  <button data-tab="rk">RKD지급</button>
   <button data-tab="set">화면설정</button>
 </nav>
 </header>
@@ -604,6 +605,15 @@ body.pv .b-tools{display:none}
   </div>
 </main>
 
+<!-- RKD지급 -->
+<main class="wrap" data-pane="rk" hidden>
+  <div class="col"><section class="card">
+    <h2><span id="rkTitle">RKD지급</span><small class="hint">회원명단 생년월일 기준 · 완료를 누르면 송출 문구가 바뀝니다</small></h2>
+    <ul class="list" id="rkList"></ul>
+    <p class="hint" style="margin:10px 0 0">지급 전에는 모두 '예정'이며, 송출 화면에는 '축하해요! 링키달러 선물받기!'가 나옵니다. 완료를 누르면 '감사해요! 링키달러 받았어요!'로 바뀝니다. 다음 달에는 새 생월자 명단으로 자동으로 다시 시작합니다.</p>
+  </section></div>
+</main>
+
 <!-- 설정 -->
 <main class="wrap" data-pane="set" hidden>
   <div class="col"><section class="card">
@@ -659,7 +669,7 @@ window.SB_API="https://script.google.com/macros/s/AKfycbwN2yIyBUjVj2KGPvBDM7EApU
 <script>
 /* 저장소: 구글 시트 (Apps Script 서버) · 명단 로그인 */
 (function(){
-const COLS=['attendance','makeups','pubMakeups','notices','requests','settings','vehicles','books','birthdays','consults','members'];
+const COLS=['attendance','makeups','pubMakeups','notices','requests','settings','vehicles','books','birthdays','consults','members','rkd'];
 const data={};COLS.forEach(c=>data[c]=[]);
 const subs=new Set();
 const TK='statusboard.gs.token',CACHE='statusboard.gs.cache';
@@ -1311,7 +1321,17 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';
     if(!confirm('지금 내용에 파일 내용을 합쳐 불러올까요? (같은 항목은 파일 내용으로 바뀝니다)'))return;
     save(ops,ops.length+'건을 불러왔습니다')}catch(err){toast('이 파일은 불러올 수 없습니다')}};
 
-function renderAll(){renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
+const rkMonth=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const rkIsDone=name=>(D.rkd||[]).some(r=>r.month===rkMonth()&&r.name===name&&(r.done===true||r.done==='true'));
+function renderRk(){const cm=new Date().getMonth()+1,a=(D.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
+  const dn=a.filter(x=>rkIsDone(x.name)).length;$('#rkTitle').textContent=`${cm}월 생월자 RKD지급 · 완료 ${dn}/${a.length}명`;
+  $('#rkList').innerHTML=a.length?a.map(x=>{const d=rkIsDone(x.name);return `<li data-name="${esc(x.name)}"><div class="lt">${cm}/${x.day?+x.day:'-'}</div>
+    <div class="lm"><b>${esc(x.name)}</b>${x.en?`<span class="en">${esc(x.en)}</span>`:''}${x.grade?` <span class="pill wait">${esc(x.grade)}</span>`:''}</div>
+    <div class="acts"><span class="seg"><button type="button" data-act="rk0" class="${d?'':'on'}">예정</button><button type="button" data-act="rk1" class="${d?'on':''}">완료</button></span></div></li>`}).join(''):`<li class="empty" style="display:block">${cm}월 생월자가 없습니다</li>`}
+$('#rkList').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const name=b.closest('li').dataset.name,m=rkMonth(),done=b.dataset.act==='rk1';
+  if(!['admin','manager'].includes(S.role))return toast('원장님·팀장님 계정만 바꿀 수 있습니다');
+  if(rkIsDone(name)===done)return;save([{col:'rkd',id:m+'_'+name,obj:{name,month:m,done,doneAt:done?today():''}}],done?name+' RKD 지급 완료':name+' 지급 예정으로 되돌렸습니다')});
+function renderAll(){renderRk();renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
   $('#teachers').innerHTML=[...new Set([...(D.attendance||[]),...D.makeups,...D.requests].map(x=>x.teacher).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}
 function applyRole(){
   renderNt()}
@@ -1328,7 +1348,7 @@ let started=false;
 function enter(u){
   S.role=u.role;S.uid=u.id;G.hidden=true;document.body.classList.remove('role-admin','role-manager','role-staff','role-support','role-screen');document.body.classList.add('role-'+u.role);
   $('#who').textContent=/님$/.test(u.name||'')?u.name:(u.name||u.id)+' 님';
-  const ALLOW={manager:['nt','att','mk','vh','bk'],staff:['nt','att','mk','bk'],support:['nt','vh','mk']};if(ALLOW[u.role]&&!ALLOW[u.role].includes(S.tab))setTab('nt');
+  const ALLOW={manager:['nt','att','mk','vh','bk','rk'],staff:['nt','att','mk','bk'],support:['nt','vh','mk']};if(ALLOW[u.role]&&!ALLOW[u.role].includes(S.tab))setTab('nt');
   applyRole();renderAll();fillSet();
   if(!started){Store.every=u.role==='screen'?20000:15000;Store.watch(['birthdays','attendance','makeups','notices','settings','vehicles','requests','books','consults']);started=true}else Store.refresh();
   if(u.role==='screen'||window.START_SCREEN||/[?&](view=screen|screen)\b/.test(location.search)){$('#app').hidden=true;window.SB_show(true);
@@ -1372,10 +1392,11 @@ function render(){
         fr.innerHTML=`<div>${one}</div><div aria-hidden="true">${one}</div>`;fr.style.animationDuration=Math.max(16,up.length*rep*3)+'s'}}}
   const cm=new Date().getMonth()+1,bd=(Store.data.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
   const bdb=q('#bdbox');bdb.hidden=!bd.length;
-  const key=cm+'|'+bd.map(x=>[x.id,x.name,x.en,x.day].join('/')).join(',');
+  const scr=Store.user&&Store.user.role==='screen',isDn=x=>scr?!!x.rkd:(Store.data.rkd||[]).some(r=>r.month===new Date().getFullYear()+'-'+String(cm).padStart(2,'0')&&r.name===x.name&&(r.done===true||r.done==='true'));
+  const key=cm+'|'+bd.map(x=>[x.id,x.name,x.en,x.day,isDn(x)?1:0].join('/')).join(',');
   const td=new Date().getDate();window.__bdToday=bd.some(x=>+x.day===td);
   if(bd.length&&q('#bdvRun').dataset.k!==key){const bm=n=>{n=String(n||'').trim();const sx=(n.match(/\d+$/)||[''])[0],t=sx?n.slice(0,n.length-sx.length):n;return (t.length<3?B.maskName(t):t[0]+'X'.repeat(t.length-2)+t[t.length-1])+sx};
-    const base=bd.map(x=>`<div class="bv-it">${x.day?`<i>${cm}/${+x.day}</i>`:''}<b>${B.esc(bm(x.name))}</b>${x.en?`<em>${B.esc(x.en)}</em>`:''}<s>축하해요! 링키달러 선물받기!</s>${+x.day===td?'<u>🎂 오늘!</u>':''}</div>`).join('');
+    const base=bd.map(x=>`<div class="bv-it">${x.day?`<i>${cm}/${+x.day}</i>`:''}<b>${B.esc(bm(x.name))}</b>${x.en?`<em>${B.esc(x.en)}</em>`:''}<s>${isDn(x)?'감사해요! 링키달러 받았어요!':'축하해요! 링키달러 선물받기!'}</s>${+x.day===td?'<u>🎂 오늘!</u>':''}</div>`).join('');
     const rep=Math.max(1,Math.ceil(10/bd.length)),one=base.repeat(rep),run=q('#bdvRun');run.dataset.k=key;q('#bdvMon').textContent=cm+'월';
     run.innerHTML=`<div class="bv-seq">${one}</div><div class="bv-seq" aria-hidden="true">${one}</div>`;
     run.style.animationDuration=Math.max(16,bd.length*rep*3.2)+'s'}
