@@ -637,7 +637,7 @@ body.pv .b-tools{display:none}
       <div class="p-cols" id="mkCols"><span>Time</span><span>Student</span><span>Teacher</span><span>Status</span></div>
       <div class="p-list" id="mkList"></div>
     </div>
-    <div class="panel fu"><div class="p-bar"><b>향후의 보강 학생</b><span class="cnt" id="fuCnt"></span></div><div class="fu-vp" id="fuVp"><div class="fu-run" id="fuRun"></div><div class="fu-empty" id="fuEmpty" hidden>예정된 보강이 없습니다</div></div></div>
+    <div class="panel fu"><div class="p-bar"><b>이번달 보강 학생</b><span class="cnt" id="fuCnt"></span></div><div class="fu-vp" id="fuVp"><div class="fu-run" id="fuRun"></div><div class="fu-empty" id="fuEmpty" hidden>이번 달 남은 보강이 없습니다</div></div></div>
     </div>
     <div class="b-side">
       <div class="panel nt">
@@ -1360,7 +1360,7 @@ function render(){
   const t=q('#ticker');if(t.textContent!==s.ticker)t.textContent=s.ticker||'';
   const a=B.fill(q('#mkList'),{rows:mk,per:+s.perPage||7,html:i=>B.makeupRow(i,false),empty:['오늘 보강 일정 없음','보강이 등록되면 여기에 자동으로 표시됩니다'],pgEl:q('#mkPg')});
   const b=B.noticeCards(q('#ntList'),ns,+s.noticePer||3,q('#ntPg'));
-  {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&x.date>t0).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
+  {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&x.date>t0&&String(x.date).slice(0,7)===t0.slice(0,7)).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
     const fk=t0+'|'+up.map(x=>[x.id,x.date,x.time,x.name,x.room].join('/')).join(','),fr=q('#fuRun');
     q('#fuCnt').textContent=up.length?up.length+'명':'';q('#fuEmpty').hidden=!!up.length;
     if(fr.dataset.k!==fk){fr.dataset.k=fk;
