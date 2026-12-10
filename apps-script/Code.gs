@@ -334,7 +334,7 @@ function parseMonthDay_(t) {
 }
 function parseBirth_(t) {
   t = String(t || '').trim();
-  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{2})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/) || t.match(/^(\d{2})(\d{2})(\d{2})$/);
   if (!m) return null;
   var mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
   return { month: mo, day: d };
