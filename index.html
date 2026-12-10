@@ -179,7 +179,7 @@ body.role-admin .roomctl{display:flex}
 .p-row{flex:0 0 var(--rowh,8vh);padding:0 .6vw;border-bottom:.2vh dashed var(--line);font-size:min(calc(var(--rowh,8vh) * .42),calc(3.4vh*var(--z,1)));min-height:0}
 .p-row.past{opacity:.45}
 .p-row .tm{font-family:var(--f-en);font-weight:600;color:var(--green);font-variant-numeric:tabular-nums;line-height:1.05}
-.p-row .tm small{display:block;font-size:.5em;color:var(--muted);font-weight:600;margin-top:.15em}
+.p-row .tm small{display:block;white-space:nowrap;font-size:.42em;color:var(--muted);font-weight:600;margin-top:.15em}
 .p-row .nmw{min-width:0;display:flex;flex-direction:column;line-height:1.15}
 .p-row .nm{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-row .en{font-family:var(--f-en);font-weight:600;color:var(--pink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72em}
@@ -800,7 +800,8 @@ function fill(el,{rows,per,html,empty,pgEl}){
   per=Math.max(2,Math.floor(per/(parseFloat(getComputedStyle(el).getPropertyValue('--z'))||1)+.01));
   const pages=Math.max(1,Math.ceil(rows.length/per)),pg=page%pages;
   if(pgEl)pgEl.textContent=pages>1?`${pg+1} / ${pages}`:'';
-  el.style.setProperty('--rowh',Math.floor((el.clientHeight||300)/per)+'px');
+  const shown=rows.slice(pg*per,pg*per+per).length||per;
+  el.style.setProperty('--rowh',Math.floor((el.clientHeight||300)/Math.max(2,Math.min(per,shown)))+'px');
   el.innerHTML=rows.length?rows.slice(pg*per,pg*per+per).map(html).join(''):`<div class="p-empty"><div><b>${empty[0]}</b>${empty[1]}</div></div>`;
   return pages;
 }
