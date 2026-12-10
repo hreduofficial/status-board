@@ -120,7 +120,7 @@ textarea{resize:vertical;width:100%}
 body.role-staff .staff-note,body.role-support .staff-note{display:block}
 body.role-support #tabs [data-tab=bk],body.role-staff #tabs [data-tab=rk],body.role-support #tabs [data-tab=rk]{display:none!important}
 body.role-staff #mForm,body.role-support #mForm,body.role-staff #mList [data-act=edit],body.role-staff #mList [data-act=del],body.role-staff #mList [data-act=chg],body.role-support #mList [data-act=edit],body.role-support #mList [data-act=del],body.role-support #mList [data-act=chg],body.role-staff #aList [data-act=mk]{display:none!important}
-body.role-staff #nForm,body.role-staff #bdCard .bd-tools,body.role-staff #nList .acts,body.role-staff #bdList .acts,body.role-support #nForm,body.role-support #bdCard .bd-tools,body.role-support #nList .acts,body.role-support #bdList .acts,body.role-support #vForm,body.role-support #vList .acts{display:none!important}
+#bdCard .bd-tools,#bdForm,#bdXl,body.role-staff #nForm,body.role-staff #bdCard .bd-tools,body.role-staff #nList .acts,body.role-staff #bdList .acts,body.role-support #nForm,body.role-support #bdCard .bd-tools,body.role-support #nList .acts,body.role-support #bdList .acts,body.role-support #vForm,body.role-support #vList .acts{display:none!important}
 .cs-badge{font-style:normal;background:#C2413A;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:5px;vertical-align:middle}
 .cs-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
 .cs-cal .wd{text-align:center;font-size:12px;font-weight:800;color:var(--muted);padding:2px 0}
@@ -479,7 +479,7 @@ body.pv .b-tools{display:none}
     <div class="row"><button class="btn primary" type="submit" id="nSubmit">등록</button><button class="btn" type="button" id="nCancel" hidden>취소</button></div>
   </form>
   <section class="card" id="bdCard">
-    <h2>이달의 생월자 <small class="hint">송출 화면 공지사항 아래에 흘러갑니다</small></h2>
+    <h2>이달의 생월자 <small class="hint">구글 시트 회원명단의 '생월' 칸(예: 12 또는 12/11)으로 관리합니다</small></h2>
     <div class="row bd-tools" style="margin-bottom:10px"><button type="button" class="btn primary sm" id="bdAddBtn">＋ 학생 생일 넣기</button><button type="button" class="btn sm" id="bdXlBtn">엑셀로 한 번에 넣기</button></div>
     <form id="bdForm" autocomplete="off" hidden style="border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">
       <b id="bdTitleH" style="display:block;margin-bottom:8px">학생 생일 넣기</b>
