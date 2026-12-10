@@ -366,6 +366,10 @@ body.pv .b-tools{display:none}
 .fu-it .r{font-family:var(--f-en);font-weight:700;color:var(--muted);text-align:right}
 .fu-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:calc(2.6vh*var(--zb,1));font-weight:700}
 @keyframes fuup{to{transform:translateY(-50%)}}
+#mkList.rolling{overflow:hidden;position:relative;mask-image:linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent)}
+#mkList .roll{animation:fuup linear infinite}
+#mkList .roll>div{display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){#mkList .roll{animation:none}}
 @media (prefers-reduced-motion:reduce){.fu-run{animation:none}}
 
 .p-row .rm .tc{font-size:.85em;font-weight:700;color:var(--green);padding-left:0}
@@ -1385,7 +1389,16 @@ function render(){
   q('#mkCnt').textContent=mk.length?mk.length+'명':'';q('#ntCnt').textContent=ns.length?ns.length+'건':'';
   {const zz=+s.textScale||1.6,bo=q('#board');bo.style.setProperty('--z',zz);bo.style.setProperty('--zh',1+(zz-1)*.3);bo.style.setProperty('--zb',1+(zz-1)*.5)}
   const t=q('#ticker');if(t.textContent!==s.ticker)t.textContent=s.ticker||'';
-  const a=B.fill(q('#mkList'),{rows:mk,per:+s.perPage||7,html:i=>B.makeupRow(i,false),empty:['오늘 보강 일정 없음','보강이 등록되면 여기에 자동으로 표시됩니다'],pgEl:q('#mkPg')});
+  const mkEl=q('#mkList'),zv=parseFloat(getComputedStyle(q('#board')).getPropertyValue('--z'))||1,perN=Math.max(2,Math.floor((+s.perPage||7)/zv+.01));
+  let a;
+  if(mk.length>perN){   /* 학생이 많으면 페이지 넘김 대신 아래에서 위로 롤링 */
+    const key=mk.map(i=>[i.id||i.name,i.time,i.teacher,i.done,B.mkStatus(i)[0]].join('/')).join(',')+'|'+perN;
+    mkEl.classList.add('rolling');q('#mkPg').textContent='';
+    if(mkEl.dataset.k!==key){mkEl.dataset.k=key;mkEl.style.setProperty('--rowh',Math.floor((mkEl.clientHeight||300)/perN)+'px');
+      const h=mk.map(i=>B.makeupRow(i,false)).join('');mkEl.innerHTML=`<div class="roll" style="animation-duration:${Math.max(14,mk.length*4)}s"><div>${h}</div><div aria-hidden="true">${h}</div></div>`}
+    a=1;
+  }else{mkEl.classList.remove('rolling');delete mkEl.dataset.k;
+    a=B.fill(mkEl,{rows:mk,per:+s.perPage||7,html:i=>B.makeupRow(i,false),empty:['오늘 보강 일정 없음','보강이 등록되면 여기에 자동으로 표시됩니다'],pgEl:q('#mkPg')})}
   const b=B.noticeCards(q('#ntList'),ns,+s.noticePer||3,q('#ntPg'));
   {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&x.date>t0&&String(x.date).slice(0,7)===t0.slice(0,7)).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
     const fk=t0+'|'+up.map(x=>[x.id,x.date,x.time,x.name,x.room].join('/')).join(','),fr=q('#fuRun');
