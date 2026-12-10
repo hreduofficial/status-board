@@ -77,7 +77,7 @@ textarea{resize:vertical;width:100%}
 .tabs button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer;font-size:14.5px}
 .tabs button.on{background:#fff;color:var(--green)}
 .tabs button[data-tab]{color:#0B3B31;background:var(--tc,#d5dedb)}
-.tabs button[data-tab=nt]{--tc:#8EE3CF}.tabs button[data-tab=att]{--tc:#8FCBFF}.tabs button[data-tab=mk]{--tc:#F6C343}.tabs button[data-tab=vh]{--tc:#FFA766}.tabs button[data-tab=cs]{--tc:#FF8FB0}.tabs button[data-tab=bk]{--tc:#B9A3FF}.tabs button[data-tab=set]{--tc:#D5DEDB}
+.tabs button[data-tab=nt]{--tc:#8EE3CF}.tabs button[data-tab=att]{--tc:#8FCBFF}.tabs button[data-tab=mk]{--tc:#F6C343}.tabs button[data-tab=vh]{--tc:#FFA766}.tabs button[data-tab=cs]{--tc:#FF8FB0}.tabs button[data-tab=bk]{--tc:#B9A3FF}.tabs button[data-tab=rk]{--tc:#FFD166}.tabs button[data-tab=set]{--tc:#D5DEDB}
 .tabs button[data-tab]:hover{filter:brightness(1.06)}
 .tabs button[data-tab].on{background:#fff;color:var(--green);box-shadow:0 0 0 3px var(--tc)}
 #cStP button[data-v],#cFilter button[data-f=예정],#cFilter button[data-f=진행중],#cFilter button[data-f=완료]{border:1.5px solid var(--sc,#ccc);color:var(--sc,#555);background:#fff}
@@ -117,9 +117,10 @@ textarea{resize:vertical;width:100%}
 .room::before{content:"";width:.55em;height:.55em;border-radius:50%;background:var(--rc)}
 .picks button.room::before{display:none}
 .staff-note{display:none}
-body.role-staff .staff-note{display:block}
-body.role-support #tabs [data-tab=bk]{display:none!important}
-body.role-staff #nForm,body.role-staff #bdCard .bd-tools,body.role-staff #nList .acts,body.role-staff #bdList .acts,body.role-support #nForm,body.role-support #bdCard .bd-tools,body.role-support #nList .acts,body.role-support #bdList .acts,body.role-support #vForm,body.role-support #vList .acts{display:none!important}
+body.role-staff .staff-note,body.role-support .staff-note{display:block}
+body.role-support #tabs [data-tab=bk],body.role-staff #tabs [data-tab=rk],body.role-support #tabs [data-tab=rk]{display:none!important}
+body.role-staff #mForm,body.role-support #mForm,body.role-staff #mList [data-act=edit],body.role-staff #mList [data-act=del],body.role-staff #mList [data-act=chg],body.role-support #mList [data-act=edit],body.role-support #mList [data-act=del],body.role-support #mList [data-act=chg],body.role-staff #aList [data-act=mk]{display:none!important}
+#bdCard .bd-tools,#bdForm,#bdXl,body.role-staff #nForm,body.role-staff #bdCard .bd-tools,body.role-staff #nList .acts,body.role-staff #bdList .acts,body.role-support #nForm,body.role-support #bdCard .bd-tools,body.role-support #nList .acts,body.role-support #bdList .acts,body.role-support #vForm,body.role-support #vList .acts{display:none!important}
 .cs-badge{font-style:normal;background:#C2413A;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:5px;vertical-align:middle}
 .cs-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
 .cs-cal .wd{text-align:center;font-size:12px;font-weight:800;color:var(--muted);padding:2px 0}
@@ -309,7 +310,7 @@ body.role-admin .roomctl{display:flex}
 .gate-wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg,#F4F8F6);color:#12705F;font-size:18px}
 .gate .err{color:#C2412D;font-size:13.5px;min-height:1em}
 .head .tools .who{margin-right:4px}
-body.role-manager #tabs [data-tab=set],body.role-manager #importBtn,body.role-manager #exportBtn,body.role-staff #tabs [data-tab=vh],body.role-staff #tabs [data-tab=set],body.role-support #tabs [data-tab=att],body.role-support #tabs [data-tab=cs],body.role-manager #tabs [data-tab=cs],body.role-staff #tabs [data-tab=cs],body.role-support #tabs [data-tab=mk],body.role-support #tabs [data-tab=set],body.role-staff #importBtn,body.role-support #importBtn,body.role-staff #exportBtn,body.role-support #exportBtn{display:none}
+body.role-manager #tabs [data-tab=set],body.role-manager #importBtn,body.role-manager #exportBtn,body.role-staff #tabs [data-tab=vh],body.role-staff #tabs [data-tab=set],body.role-support #tabs [data-tab=att],body.role-support #tabs [data-tab=cs],body.role-manager #tabs [data-tab=cs],body.role-staff #tabs [data-tab=cs],body.role-support #tabs [data-tab=set],body.role-staff #importBtn,body.role-support #importBtn,body.role-staff #exportBtn,body.role-support #exportBtn{display:none}
 .sync-off{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#C2412D;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;z-index:60}
 /* 한 파일판: 송출 시작하면 입력 화면을 숨김 */
 body.big #app{display:none}
@@ -345,10 +346,11 @@ body.pv .b-tools{display:none}
 .bv-bar small{margin-left:auto;font-family:var(--f-en);font-weight:700;font-size:.8em;opacity:.95}
 .bv-vp{flex:1;min-height:0;overflow:hidden;position:relative;mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)}
 .bv-run{position:absolute;left:0;right:0;top:0;animation:bvup 20s linear infinite}
-.bv-it{display:flex;align-items:baseline;justify-content:center;gap:1.2vw;padding:1.3vh 1vw;font-size:3.6vh;white-space:nowrap}
+.bv-it{display:flex;align-items:baseline;justify-content:flex-start;gap:1.2vw;padding:1.3vh 1.6vw;font-size:3.6vh;white-space:nowrap}
 .bv-it i{font-style:normal;font-family:var(--f-en);font-weight:700;color:var(--pink);font-size:.8em}
 .bv-it b{font-weight:900;color:var(--ink)}
 .bv-it em{font-style:normal;font-family:var(--f-en);font-weight:600;color:var(--green)}
+.bv-it s{text-decoration:none;font-weight:800;color:var(--pink);font-size:.62em}
 .bv-it u{text-decoration:none;font-weight:900;color:#fff;background:var(--pink);border-radius:999px;padding:.1em .7em;font-size:.7em}
 @keyframes bvup{to{transform:translateY(-50%)}}
 @media (prefers-reduced-motion:reduce){.bv-run{animation:none}}
@@ -404,6 +406,7 @@ body.pv .b-tools{display:none}
   <button data-tab="vh">차량변동</button>
   <button data-tab="cs">상담사항<i class="cs-badge" id="csBadge" hidden></i></button>
   <button data-tab="bk">교재주문</button>
+  <button data-tab="rk">RKD지급</button>
   <button data-tab="set">화면설정</button>
 </nav>
 </header>
@@ -444,6 +447,7 @@ body.pv .b-tools{display:none}
         <label class="f">영어 이름<input id="mEn" maxlength="24" placeholder="예) Jun"></label>
         <label class="f">학년<select id="mGrade"><option value="">선택</option><option>5세</option><option>6세</option><option>7세</option><option>초1</option><option>초2</option><option>초3</option><option>초4</option><option>초5</option><option>초6</option><option>중1</option><option>중2</option><option>중3</option></select></label>
       </div>
+      <label class="f">결석 날짜<input id="mAbs" type="date"></label>
       <label class="f">보강 날짜<input id="mDate" type="date" required></label>
       <div class="f">시작 시간<input id="mTime" type="time" required><label style="display:flex;gap:6px;align-items:center;font-weight:600;margin-top:6px"><input type="checkbox" id="mTbd" style="width:auto;margin:0"> 추후 입력</label></div>
       <label class="f full">보강 소요 Time<select id="mDur"></select></label>
@@ -476,7 +480,7 @@ body.pv .b-tools{display:none}
     <div class="row"><button class="btn primary" type="submit" id="nSubmit">등록</button><button class="btn" type="button" id="nCancel" hidden>취소</button></div>
   </form>
   <section class="card" id="bdCard">
-    <h2>이달의 생월자 <small class="hint">송출 화면 공지사항 아래에 흘러갑니다</small></h2>
+    <h2>이달의 생월자 <small class="hint">구글 시트 회원명단의 '생월' 칸(예: 12 또는 12/11)으로 관리합니다</small></h2>
     <div class="row bd-tools" style="margin-bottom:10px"><button type="button" class="btn primary sm" id="bdAddBtn">＋ 학생 생일 넣기</button><button type="button" class="btn sm" id="bdXlBtn">엑셀로 한 번에 넣기</button></div>
     <form id="bdForm" autocomplete="off" hidden style="border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">
       <b id="bdTitleH" style="display:block;margin-bottom:8px">학생 생일 넣기</b>
@@ -503,7 +507,7 @@ body.pv .b-tools{display:none}
   </section></div>
   <div class="col"><section class="card">
     <h2>공지 목록 <span class="hint" id="nCount"></span></h2>
-    <p class="hint staff-note" style="margin:0 0 8px">선생님 계정은 공지를 열람만 할 수 있습니다.</p>
+    <p class="hint staff-note" style="margin:0 0 8px">선생님·지원팀 계정은 공지를 열람만 할 수 있습니다.</p>
     <ul class="list" id="nList"></ul>
   </section></div>
 </main>
@@ -602,6 +606,15 @@ body.pv .b-tools{display:none}
   </div>
 </main>
 
+<!-- RKD지급 -->
+<main class="wrap" data-pane="rk" hidden>
+  <div class="col"><section class="card">
+    <h2><span id="rkTitle">RKD지급</span><small class="hint">회원명단 생년월일 기준 · 완료를 누르면 송출 문구가 바뀝니다</small></h2>
+    <ul class="list" id="rkList"></ul>
+    <p class="hint" style="margin:10px 0 0">지급 전에는 모두 '예정'이며, 송출 화면에는 '축하해요! 링키달러 선물받기!'가 나옵니다. 완료를 누르면 '감사해요! 링키달러 받았어요!'로 바뀝니다. 다음 달에는 새 생월자 명단으로 자동으로 다시 시작합니다.</p>
+  </section></div>
+</main>
+
 <!-- 설정 -->
 <main class="wrap" data-pane="set" hidden>
   <div class="col"><section class="card">
@@ -637,7 +650,7 @@ body.pv .b-tools{display:none}
       <div class="p-cols" id="mkCols"><span>Time</span><span>Student</span><span>Teacher</span><span>Status</span></div>
       <div class="p-list" id="mkList"></div>
     </div>
-    <div class="panel fu"><div class="p-bar"><b>향후의 보강 학생</b><span class="cnt" id="fuCnt"></span></div><div class="fu-vp" id="fuVp"><div class="fu-run" id="fuRun"></div><div class="fu-empty" id="fuEmpty" hidden>예정된 보강이 없습니다</div></div></div>
+    <div class="panel fu"><div class="p-bar"><b>이번달 보강 학생</b><span class="cnt" id="fuCnt"></span></div><div class="fu-vp" id="fuVp"><div class="fu-run" id="fuRun"></div><div class="fu-empty" id="fuEmpty" hidden>이번 달 남은 보강이 없습니다</div></div></div>
     </div>
     <div class="b-side">
       <div class="panel nt">
@@ -657,7 +670,7 @@ window.SB_API="https://script.google.com/macros/s/AKfycbwN2yIyBUjVj2KGPvBDM7EApU
 <script>
 /* 저장소: 구글 시트 (Apps Script 서버) · 명단 로그인 */
 (function(){
-const COLS=['attendance','makeups','pubMakeups','notices','requests','settings','vehicles','books','birthdays','consults','members'];
+const COLS=['attendance','makeups','pubMakeups','notices','requests','settings','vehicles','books','birthdays','consults','members','rkd'];
 const data={};COLS.forEach(c=>data[c]=[]);
 const subs=new Set();
 const TK='statusboard.gs.token',CACHE='statusboard.gs.cache';
@@ -927,7 +940,7 @@ $('#aForm').addEventListener('submit',e=>{e.preventDefault();
   const keep={d:rec.date,te:rec.teacher,r:rec.room,t:rec.type};$('#aForm').reset();$('#aDate').value=keep.d;$('#aTeacher').value=keep.te;S.aRoom=keep.r;S.aType=keep.t;picks();$('#aName').focus();
 });
 function startLink(a){resetM();S.mLink=a.id;setTab('mk');
-  $('#mName').value=a.name||'';$('#mEn').value=a.en||'';$('#mGrade').value=a.grade||'';$('#mTeacher').value=a.teacher||'';$('#mDate').value='';S.mRoom=normRoom(a.room);
+  $('#mName').value=a.name||'';$('#mEn').value=a.en||'';$('#mGrade').value=a.grade||'';$('#mTeacher').value=a.teacher||'';$('#mDate').value='';$('#mAbs').value=a.date||'';S.mRoom=normRoom(a.room);
   S.mReason=REASONS.includes(a.type)?a.type:'기타';$('#mReason').value=S.mReason==='기타'?[a.type!=='기타'?a.type:'',a.memo].filter(Boolean).join(' · '):'';picks();
   $('#mTitle').textContent=a.name+' 보강 잡기';$('#mHint').textContent=md(a.date)+' '+a.type;$('#mCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'});$('#mDate').focus()}
 
@@ -940,14 +953,14 @@ function renderMk(){
 }
 function mkLi(m){const why=[m.reasonType,m.reason].filter(Boolean).join(' · ');
   return `<li data-id="${esc(m.id)}" class="${m.done?'dim':''}"><div class="lt">${m.time?`${esc(m.time)}<small>${durOf(m)}분</small>`:'미정'}</div>
-    <div class="lm"><b>${esc(m.name)}</b>${m.en?`<span class="en">${esc(m.en)}</span>`:''}${m.grade?` <span class="pill wait">${esc(m.grade)}</span>`:''}${m.done?' <span class="pill done">완료</span>':''}<div class="meta">${roomHTML(m.room)}${m.teacher?`<span>${esc(m.teacher)} 선생님</span>`:''}<span>${m.time?esc(m.time)+'~'+hm(endOf(m)):'시간 미정'}</span>${why?`<span class="why">${esc(why)}</span>`:''}</div>${m.memo?`<div class="meta"><span class="why">📝 ${esc(m.memo)}</span></div>`:''}</div>
-    <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button>${S.role==='staff'&&m.src!=='staff'?'<button class="btn sm" data-act="chg">보강 변경</button>':'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button>'}</div></li>`}
+    <div class="lm"><b>${esc(m.name)}</b>${m.en?`<span class="en">${esc(m.en)}</span>`:''}${m.grade?` <span class="pill wait">${esc(m.grade)}</span>`:''}${m.done?' <span class="pill done">완료</span>':''}<div class="meta">${m.absDate?`<span>결석 ${esc(md(m.absDate))}</span>`:''}${roomHTML(m.room)}${m.teacher?`<span>${esc(m.teacher)} 선생님</span>`:''}<span>${m.time?esc(m.time)+'~'+hm(endOf(m)):'시간 미정'}</span>${why?`<span class="why">${esc(why)}</span>`:''}</div>${m.memo?`<div class="meta"><span class="why">📝 ${esc(m.memo)}</span></div>`:''}</div>
+    <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button>${'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button>'}</div></li>`}
 $('#mFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.mFilter=b.dataset.f;segOn('#mFilter',S.mFilter);renderMk()}});
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,m=D.makeups.find(x=>x.id===id);if(!m)return;
   if(b.dataset.act==='done'){const n={...m,done:!m.done};save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],n.done?m.name+' 보강 완료':'예정으로 되돌렸습니다')}
   if(b.dataset.act==='chg'){resetM();$('#mName').value=m.name||'';$('#mEn').value=m.en||'';$('#mGrade').value=m.grade||'';$('#mTeacher').value=m.teacher||'';S.mRoom=normRoom(m.room);S.mDur=+m.dur||0;picks();
     $('#mHint').textContent=`'${m.name}' 보강 변경 · 새 날짜와 시간을 정해 등록해 주세요 (기존 보강 일정은 그대로 남습니다)`;window.scrollTo({top:0,behavior:'smooth'})}
-  if(b.dataset.act==='edit'){resetM();S.mEdit=id;$('#mName').value=m.name||'';$('#mEn').value=m.en||'';$('#mGrade').value=m.grade||'';$('#mDate').value=m.date||'';$('#mTime').value=m.time||'';$('#mTbd').checked=!m.time;syncTbd();$('#mTeacher').value=m.teacher||'';$('#mMemo').value=m.memo||'';$('#mReason').value=m.reason||'';
+  if(b.dataset.act==='edit'){resetM();S.mEdit=id;$('#mName').value=m.name||'';$('#mEn').value=m.en||'';$('#mGrade').value=m.grade||'';$('#mAbs').value=m.absDate||'';$('#mDate').value=m.date||'';$('#mTime').value=m.time||'';$('#mTbd').checked=!m.time;syncTbd();$('#mTeacher').value=m.teacher||'';$('#mMemo').value=m.memo||'';$('#mReason').value=m.reason||'';
     S.mRoom=normRoom(m.room);S.mDur=+m.dur||0;S.mReason=m.reasonType||'';if(S.mReason&&!REASONS.includes(S.mReason)){$('#mReason').value=[S.mReason,m.reason].filter(Boolean).join(' · ');S.mReason='기타'}picks();$('#mTitle').textContent=m.name+' 수정';$('#mSubmit').textContent='수정 저장';$('#mCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
   if(b.dataset.act==='del')arm(b,'정말 삭제',()=>{if(S.mEdit===id)resetM();
     const ops=[{col:'makeups',id,del:true},{col:'pubMakeups',id,del:true}];
@@ -959,7 +972,7 @@ $('#mCancel').onclick=resetM;
 function syncTbd(){const c=$('#mTbd').checked,t=$('#mTime');t.disabled=c;t.required=!c;if(c)t.value=''}
 $('#mTbd').addEventListener('change',syncTbd);$('#mForm').addEventListener('reset',()=>setTimeout(syncTbd,0));
 $('#mForm').addEventListener('submit',e=>{e.preventDefault();
-  const rec={name:$('#mName').value.trim(),en:$('#mEn').value.trim(),grade:$('#mGrade').value,date:$('#mDate').value,time:$('#mTbd').checked?'':$('#mTime').value,dur:S.mDur||+B.settings().defaultDur||50,
+  const rec={name:$('#mName').value.trim(),en:$('#mEn').value.trim(),grade:$('#mGrade').value,absDate:$('#mAbs').value,date:$('#mDate').value,time:$('#mTbd').checked?'':$('#mTime').value,dur:S.mDur||+B.settings().defaultDur||50,
     room:S.mRoom,teacher:$('#mTeacher').value.trim(),reasonType:S.mReason,reason:S.mReason==='기타'?$('#mReason').value.trim():'',memo:$('#mMemo').value.trim()};
   if(!rec.name||!rec.date||(!rec.time&&!$('#mTbd').checked))return toast('학생 이름, 날짜, 시작 시간을 입력해 주세요 (시간을 모르면 \'추후 입력\'을 체크해 주세요)');
   if(S.mEdit){const old=D.makeups.find(x=>x.id===S.mEdit)||{},n={...old,...rec};save([{col:'makeups',id:S.mEdit,obj:n},{col:'pubMakeups',id:S.mEdit,obj:pub(n)}],'수정했습니다');resetM();return}
@@ -1309,7 +1322,17 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';
     if(!confirm('지금 내용에 파일 내용을 합쳐 불러올까요? (같은 항목은 파일 내용으로 바뀝니다)'))return;
     save(ops,ops.length+'건을 불러왔습니다')}catch(err){toast('이 파일은 불러올 수 없습니다')}};
 
-function renderAll(){renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
+const rkMonth=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const rkIsDone=name=>(D.rkd||[]).some(r=>r.month===rkMonth()&&r.name===name&&(r.done===true||r.done==='true'));
+function renderRk(){const cm=new Date().getMonth()+1,a=(D.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
+  const dn=a.filter(x=>rkIsDone(x.name)).length;$('#rkTitle').textContent=`${cm}월 생월자 RKD지급 · 완료 ${dn}/${a.length}명`;
+  $('#rkList').innerHTML=a.length?a.map(x=>{const d=rkIsDone(x.name);return `<li data-name="${esc(x.name)}"><div class="lt">${cm}/${x.day?+x.day:'-'}</div>
+    <div class="lm"><b>${esc(x.name)}</b>${x.en?`<span class="en">${esc(x.en)}</span>`:''}${x.grade?` <span class="pill wait">${esc(x.grade)}</span>`:''}</div>
+    <div class="acts"><span class="seg"><button type="button" data-act="rk0" class="${d?'':'on'}">예정</button><button type="button" data-act="rk1" class="${d?'on':''}">완료</button></span></div></li>`}).join(''):`<li class="empty" style="display:block">${cm}월 생월자가 없습니다</li>`}
+$('#rkList').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const name=b.closest('li').dataset.name,m=rkMonth(),done=b.dataset.act==='rk1';
+  if(!['admin','manager'].includes(S.role))return toast('원장님·팀장님 계정만 바꿀 수 있습니다');
+  if(rkIsDone(name)===done)return;save([{col:'rkd',id:m+'_'+name,obj:{name,month:m,done,doneAt:done?today():''}}],done?name+' RKD 지급 완료':name+' 지급 예정으로 되돌렸습니다')});
+function renderAll(){renderRk();renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
   $('#teachers').innerHTML=[...new Set([...(D.attendance||[]),...D.makeups,...D.requests].map(x=>x.teacher).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}
 function applyRole(){
   renderNt()}
@@ -1326,7 +1349,7 @@ let started=false;
 function enter(u){
   S.role=u.role;S.uid=u.id;G.hidden=true;document.body.classList.remove('role-admin','role-manager','role-staff','role-support','role-screen');document.body.classList.add('role-'+u.role);
   $('#who').textContent=/님$/.test(u.name||'')?u.name:(u.name||u.id)+' 님';
-  const ALLOW={manager:['nt','att','mk','vh','bk'],staff:['nt','att','mk','bk'],support:['nt','vh']};if(ALLOW[u.role]&&!ALLOW[u.role].includes(S.tab))setTab('nt');
+  const ALLOW={manager:['nt','att','mk','vh','bk','rk'],staff:['nt','att','mk','bk'],support:['nt','vh','mk']};if(ALLOW[u.role]&&!ALLOW[u.role].includes(S.tab))setTab('nt');
   applyRole();renderAll();fillSet();
   if(!started){Store.every=u.role==='screen'?20000:15000;Store.watch(['birthdays','attendance','makeups','notices','settings','vehicles','requests','books','consults']);started=true}else Store.refresh();
   if(u.role==='screen'||window.START_SCREEN||/[?&](view=screen|screen)\b/.test(location.search)){$('#app').hidden=true;window.SB_show(true);
@@ -1360,7 +1383,7 @@ function render(){
   const t=q('#ticker');if(t.textContent!==s.ticker)t.textContent=s.ticker||'';
   const a=B.fill(q('#mkList'),{rows:mk,per:+s.perPage||7,html:i=>B.makeupRow(i,false),empty:['오늘 보강 일정 없음','보강이 등록되면 여기에 자동으로 표시됩니다'],pgEl:q('#mkPg')});
   const b=B.noticeCards(q('#ntList'),ns,+s.noticePer||3,q('#ntPg'));
-  {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&x.date>t0).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
+  {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&x.date>t0&&String(x.date).slice(0,7)===t0.slice(0,7)).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
     const fk=t0+'|'+up.map(x=>[x.id,x.date,x.time,x.name,x.room].join('/')).join(','),fr=q('#fuRun');
     q('#fuCnt').textContent=up.length?up.length+'명':'';q('#fuEmpty').hidden=!!up.length;
     if(fr.dataset.k!==fk){fr.dataset.k=fk;
@@ -1370,10 +1393,11 @@ function render(){
         fr.innerHTML=`<div>${one}</div><div aria-hidden="true">${one}</div>`;fr.style.animationDuration=Math.max(16,up.length*rep*3)+'s'}}}
   const cm=new Date().getMonth()+1,bd=(Store.data.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
   const bdb=q('#bdbox');bdb.hidden=!bd.length;
-  const key=cm+'|'+bd.map(x=>[x.id,x.name,x.en,x.day].join('/')).join(',');
+  const scr=Store.user&&Store.user.role==='screen',isDn=x=>scr?!!x.rkd:(Store.data.rkd||[]).some(r=>r.month===new Date().getFullYear()+'-'+String(cm).padStart(2,'0')&&r.name===x.name&&(r.done===true||r.done==='true'));
+  const key=cm+'|'+bd.map(x=>[x.id,x.name,x.en,x.day,isDn(x)?1:0].join('/')).join(',');
   const td=new Date().getDate();window.__bdToday=bd.some(x=>+x.day===td);
   if(bd.length&&q('#bdvRun').dataset.k!==key){const bm=n=>{n=String(n||'').trim();const sx=(n.match(/\d+$/)||[''])[0],t=sx?n.slice(0,n.length-sx.length):n;return (t.length<3?B.maskName(t):t[0]+'X'.repeat(t.length-2)+t[t.length-1])+sx};
-    const base=bd.map(x=>`<div class="bv-it">${x.day?`<i>${cm}/${+x.day}</i>`:''}<b>${B.esc(bm(x.name))}</b>${x.en?`<em>${B.esc(x.en)}</em>`:''}${+x.day===td?'<u>🎂 오늘!</u>':''}</div>`).join('');
+    const base=bd.map(x=>`<div class="bv-it">${x.day?`<i>${cm}/${+x.day}</i>`:''}<b>${B.esc(bm(x.name))}</b>${x.en?`<em>${B.esc(x.en)}</em>`:''}<s>${isDn(x)?'감사해요! 링키달러 받았어요!':'축하해요! 링키달러 선물받기!'}</s>${+x.day===td?'<u>🎂 오늘!</u>':''}</div>`).join('');
     const rep=Math.max(1,Math.ceil(10/bd.length)),one=base.repeat(rep),run=q('#bdvRun');run.dataset.k=key;q('#bdvMon').textContent=cm+'월';
     run.innerHTML=`<div class="bv-seq">${one}</div><div class="bv-seq" aria-hidden="true">${one}</div>`;
     run.style.animationDuration=Math.max(16,bd.length*rep*3.2)+'s'}

@@ -2,7 +2,7 @@
  * STATUS BOARD · 구글 시트판 서버 (Google Apps Script)
  * 이 스크립트는 구글 시트에 붙여 쓰는 것입니다 (시트 메뉴 확장 프로그램 > Apps Script).
  * - '어드민명단' 탭에 있는 사람만 로그인할 수 있습니다.
- * - 공지사항 · 출석사항 · 보강일정 · 차량변동 · 생월자 · 화면설정이 각 탭에 저장됩니다.
+ * - 공지사항 · 출석사항 · 보강일정 · 차량변동 · 화면설정이 각 탭에 저장됩니다.
  */
 
 var TABS = {
@@ -11,21 +11,21 @@ var TABS = {
   makeups: '보강일정',
   pubMakeups: '보강일정_송출용',
   vehicles: '차량변동',
-  birthdays: '생월자 명단',
   settings: '화면설정',
   requests: '교재요청',
   books: '교재목록',
-  consults: '상담사항'
+  consults: '상담사항',
+  rkd: 'RKD지급'
 };
 var ROSTER = '어드민명단';
 var OLD_ROSTER = '명단';   /* 예전 이름: 처음 실행 때 어드민명단으로 바꿉니다 */
 var MEMBERS = '회원명단';
-var MEMBERS_HEAD = ['이름', '영어 이름', '연령', '연락처', '생년월일'];
+var MEMBERS_HEAD = ['이름', '영어 이름', '연령', '연락처', '생월'];
 var ROSTER_HEAD = ['이름', '아이디', '비밀번호', '권한', '메모'];
 /* 시트 첫 줄에 보이는 이름 (괄호 안은 프로그램이 쓰는 이름이라 지우지 마세요) */
 var LABELS = {
   id: '번호', date: '날짜', time: '시간', name: '이름', en: '영어 이름', grade: '학년', type: '구분', room: '강의실',
-  teacher: '담당', memo: '메모', dur: '소요 시간(분)', reason: '사유', title: '제목', body: '내용', start: '시작일', end: '종료일',
+  teacher: '담당', memo: '메모', absDate: '결석일', dur: '소요 시간(분)', reason: '사유', title: '제목', body: '내용', start: '시작일', end: '종료일',
   important: '중요', hidden: '숨김', scope: '범위', bus: '차량', kind: '변동 구분', text: '내용', month: '월', day: '일',
   src: '등록 구분', birth: '생년월일', status: '상태', makeupId: '연결된 보강', createdAt: '만든 때', updatedAt: '고친 때', by: '입력한 사람'
 };
@@ -110,11 +110,10 @@ function ensureSheets_(force) {
   var ss = SpreadsheetApp.getActive();
   var r = ss.getSheetByName(ROSTER), old = ss.getSheetByName(OLD_ROSTER);
   if (!r && old) { old.setName(ROSTER); r = old; }
-  var ob = ss.getSheetByName('생월자');
-  if (ob && !ss.getSheetByName(TABS.birthdays)) ob.setName(TABS.birthdays);
   var mo = ss.getSheetByName(MEMBERS);
   if (mo) {
     var hd = mo.getRange(1, 1, 1, Math.max(1, mo.getLastColumn())).getValues()[0].map(function (x) { return String(x).trim(); });
+    if (hd.indexOf('생월') < 0) { var mc = hd.length + 1; mo.getRange(1, mc).setValue('생월').setFontWeight('bold').setBackground('#E3F1EC'); mo.getRange(1, mc, mo.getMaxRows(), 1).setNumberFormat('@'); mo.getRange(1, mc).setNote('생일 월(또는 월/일). 예) 12 · 12/11 · 12월 11일 — 해당 월 학생이 송출 화면 생월자 박스에 나옵니다. 비워 두면 생년월일 칸으로 판단합니다'); }
     if (hd.indexOf('생년월일') < 0) { var bc = hd.length + 1; mo.getRange(1, bc).setValue('생년월일').setFontWeight('bold').setBackground('#E3F1EC'); mo.getRange(1, bc, mo.getMaxRows(), 1).setNumberFormat('@'); mo.getRange(1, bc).setNote('예) 2016-03-05 (해당 월의 생일 학생이 송출 화면 생월자 박스에 나옵니다)'); }
   }
   if (mo && String(mo.getRange('C1').getValue()) === '학년') mo.getRange('C1').setValue('연령');
@@ -320,11 +319,19 @@ function maskBase_(n) { if (n.length < 2) return n; if (n.length === 2) return n
 function pick_(o, keys) { var r = { id: o.id }; keys.forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 function screenView_(c, rows) {
   if (c === 'pubMakeups') return rows.map(function (o) { var r = pick_(o, ['date', 'time', 'dur', 'en', 'room', 'teacher', 'done']); r.name = maskName_(o.name); return r; });
-  if (c === 'birthdays') return rows.map(function (o) { var r = pick_(o, ['en', 'month', 'day']); r.name = maskName_(o.name); return r; });
+  if (c === 'birthdays') return rows.map(function (o) { var r = pick_(o, ['en', 'month', 'day', 'rkd']); r.name = maskName_(o.name); return r; });
   if (c === 'notices') return rows.filter(function (o) { return o.scope === 'public'; });
   return rows;
 }
 /* 회원명단 → 입력 화면의 학생명 자동 영어 이름 (이름·영어 이름·연령만 보냄, 송출·지원팀 제외) */
+/* 생월 칸: '12' · '12/11' · '12-11' · '12.11' · '12월 11일' · '12월' */
+function parseMonthDay_(t) {
+  t = String(t || '').trim(); if (!t) return null;
+  var m = t.match(/^(\d{1,2})\s*(?:월|[\/\-.])\s*(\d{1,2})\s*일?$/) || t.match(/^(\d{1,2})\s*월?$/);
+  if (!m) return null; var mo = +m[1], d = m[2] ? +m[2] : 0;
+  if (mo < 1 || mo > 12 || d < 0 || d > 31) return null;
+  return { month: mo, day: d };
+}
 function parseBirth_(t) {
   t = String(t || '').trim();
   var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/);
@@ -336,31 +343,34 @@ function parseBirth_(t) {
 function memberRows_() {
   var s = SpreadsheetApp.getActive().getSheetByName(MEMBERS); if (!s || s.getLastRow() < 2) return [];
   var v = s.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim(); });
-  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iB = h.indexOf('생년월일');
+  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iB = h.indexOf('생년월일'), iM = h.indexOf('생월');
   if (iN < 0) iN = 0; if (iE < 0) iE = 1; if (iA < 0) iA = 2;
   var out = [];
   for (var i = 1; i < v.length; i++) {
     var name = String(v[i][iN] || '').trim(); if (!name) continue;
-    out.push({ row: i + 1, name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: iB >= 0 ? parseBirth_(v[i][iB]) : null });
+    out.push({ row: i + 1, name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: (iM >= 0 ? parseMonthDay_(v[i][iM]) : null) || (iB >= 0 ? parseBirth_(v[i][iB]) : null) });
   }
   return out;
 }
 function readMembers_() { return memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age }; }); }
-/* 생년월일이 적힌 회원은 생월자 명단에 자동으로 들어갑니다 (송출 화면이 이번 달만 골라 보여 줌) */
+/* 회원명단 생월(또는 생년월일)이 적힌 회원이 생월자로 자동 송출됩니다 (송출 화면이 이번 달만 골라 보여 줌) */
 function birthdaysFromMembers_() {
   return memberRows_().filter(function (m) { return m.birth; }).map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
 }
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles'] : u.role === 'support' ? ['makeups', 'pubMakeups', 'attendance', 'consults', 'requests', 'books'] : u.role === 'staff' ? ['consults', 'vehicles'] : u.role === 'admin' ? [] : ['consults'];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books', 'rkd'] : u.role === 'staff' ? ['consults', 'vehicles', 'rkd'] : u.role === 'admin' ? [] : ['consults'];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
-  var autoBd = birthdaysFromMembers_(), seen = {}, isScr = u.role === 'screen';
-  autoBd.forEach(function (b) { seen[isScr ? maskName_(b.name) : b.name] = 1; });
+  /* RKD(링키달러) 지급 완료 표시: 이번 달 완료된 학생 이름 → 생월자 항목에 rkd:1 (송출 화면은 이름을 가려서 보내므로 여기서 미리 표시) */
+  var rkNow = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM'), rkDone = {};
+  readCol_('rkd').forEach(function (r) { if (r.month === rkNow && (r.done === true || r.done === 'true')) rkDone[r.name] = 1; });
+  var flagRk = function (b) { if (rkDone[b.name]) b.rkd = 1; return b; };
+  var autoBd = birthdaysFromMembers_().map(flagRk), isScr = u.role === 'screen';
   if (isScr) autoBd = screenView_('birthdays', autoBd);
-  out.birthdays = autoBd.concat((out.birthdays || []).filter(function (b) { return !seen[b.name]; }));
+  out.birthdays = autoBd;
   out.members = (u.role === 'admin' || u.role === 'manager' || u.role === 'staff') ? readMembers_() : [];
   return JSON.stringify(out);
 }
@@ -379,24 +389,22 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(상담·화면설정 제외) · 선생님 출석·보강 · 지원팀 없음(공지·차량 보기만) */
-  var CAN = { manager: ['notices', 'birthdays', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: [] };
+  var CAN = { manager: ['notices', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests', 'rkd'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: ['makeups', 'pubMakeups'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    /* 선생님: 처음 입력된 보강 일정은 완료 표시만 가능, 직접 등록한(src=staff) 일정은 자유롭게 */
-    if (u.role === 'staff') {
+    /* 선생님·지원팀: 보강 일정은 보기와 '보강 완료' 표시만 가능 (등록·수정·삭제 불가) */
+    if (u.role === 'staff' || u.role === 'support') {
       var cache = {};
       ops.forEach(function (o) {
         if (o.col !== 'makeups' && o.col !== 'pubMakeups') return;
         var rows = cache[o.col] = cache[o.col] || readCol_(o.col), old = null;
         for (var k = 0; k < rows.length; k++) if (rows[k].id === String(o.id)) { old = rows[k]; break; }
-        if (old && old.src !== 'staff') {
-          if (o.del) throw new Error('처음 입력된 보강 일정은 원장님·팀장님만 수정·삭제할 수 있습니다');
-          o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
-        } else if (!o.del) { o.obj = o.obj || {}; o.obj.src = 'staff'; }
+        if (!old || o.del) throw new Error('보강 일정은 원장님·팀장님만 등록·수정·삭제할 수 있습니다 (보강 완료 표시만 가능)');
+        o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
       });
     }
     /* 교재 요청: 원장님 외에는 새 요청 올리기와, 내가 올린 '요청' 상태 건 취소만 가능 (상태 변경·남의 요청 삭제 불가) */
