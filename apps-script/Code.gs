@@ -25,7 +25,7 @@ var ROSTER_HEAD = ['이름', '아이디', '비밀번호', '권한', '메모'];
 /* 시트 첫 줄에 보이는 이름 (괄호 안은 프로그램이 쓰는 이름이라 지우지 마세요) */
 var LABELS = {
   id: '번호', date: '날짜', time: '시간', name: '이름', en: '영어 이름', grade: '학년', type: '구분', room: '강의실',
-  teacher: '담당', memo: '메모', dur: '소요 시간(분)', reason: '사유', title: '제목', body: '내용', start: '시작일', end: '종료일',
+  teacher: '담당', memo: '메모', absDate: '결석일', dur: '소요 시간(분)', reason: '사유', title: '제목', body: '내용', start: '시작일', end: '종료일',
   important: '중요', hidden: '숨김', scope: '범위', bus: '차량', kind: '변동 구분', text: '내용', month: '월', day: '일',
   src: '등록 구분', birth: '생년월일', status: '상태', makeupId: '연결된 보강', createdAt: '만든 때', updatedAt: '고친 때', by: '입력한 사람'
 };
