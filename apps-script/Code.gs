@@ -114,7 +114,23 @@ function ensureSheets_(force) {
   if (mo) {
     var hd = mo.getRange(1, 1, 1, Math.max(1, mo.getLastColumn())).getValues()[0].map(function (x) { return String(x).trim(); });
     if (hd.indexOf('생월') < 0) { var mc = hd.length + 1; mo.getRange(1, mc).setValue('생월').setFontWeight('bold').setBackground('#E3F1EC'); mo.getRange(1, mc, mo.getMaxRows(), 1).setNumberFormat('@'); mo.getRange(1, mc).setNote('생일 월(또는 월/일). 예) 12 · 12/11 · 12월 11일 — 해당 월 학생이 송출 화면 생월자 박스에 나옵니다. 비워 두면 생년월일 칸으로 판단합니다'); }
-    if (hd.indexOf('생년월일') < 0) { var bc = hd.length + 1; mo.getRange(1, bc).setValue('생년월일').setFontWeight('bold').setBackground('#E3F1EC'); mo.getRange(1, bc, mo.getMaxRows(), 1).setNumberFormat('@'); mo.getRange(1, bc).setNote('예) 2016-03-05 (해당 월의 생일 학생이 송출 화면 생월자 박스에 나옵니다)'); }
+    /* 생년월일 칸은 없앴습니다: 아직 값이 남아 있으면 생월 칸(예: 12/25)으로 옮긴 뒤, 모두 옮겨졌을 때만 그 칸을 지웁니다 */
+    hd = mo.getRange(1, 1, 1, Math.max(1, mo.getLastColumn())).getValues()[0].map(function (x) { return String(x).trim(); });
+    var iB = hd.indexOf('생년월일'), iM = hd.indexOf('생월');
+    if (iB >= 0 && iM >= 0) {
+      var nR = Math.max(0, mo.getLastRow() - 1), allOk = true, changed = false;
+      if (nR > 0) {
+        var bv = mo.getRange(2, iB + 1, nR, 1).getDisplayValues(), mv = mo.getRange(2, iM + 1, nR, 1).getDisplayValues(), outM = [];
+        for (var q = 0; q < nR; q++) {
+          var bb = String(bv[q][0]).trim(), mm = String(mv[q][0]).trim();
+          if (!bb || mm) { outM.push([mm]); continue; }
+          var pb = parseBirth_(bb);
+          if (pb) { outM.push([pb.month + '/' + pb.day]); changed = true; } else { outM.push([mm]); allOk = false; }
+        }
+        if (changed) mo.getRange(2, iM + 1, nR, 1).setNumberFormat('@').setValues(outM);
+      }
+      if (allOk) mo.deleteColumn(iB + 1);
+    }
   }
   if (mo && String(mo.getRange('C1').getValue()) === '학년') mo.getRange('C1').setValue('연령');
   if (!ss.getSheetByName(MEMBERS)) {
@@ -334,26 +350,26 @@ function parseMonthDay_(t) {
 }
 function parseBirth_(t) {
   t = String(t || '').trim();
-  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{2})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/) || t.match(/^(\d{2})(\d{2})(\d{2})$/);
   if (!m) return null;
   var mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
   return { month: mo, day: d };
 }
-/* 회원명단 한 줄씩: 제목 줄의 이름(이름·영어 이름·연령·생년월일)으로 열을 찾으므로 열 순서를 바꿔도 됩니다 */
+/* 회원명단 한 줄씩: 제목 줄의 이름(이름·영어 이름·연령·생월)으로 열을 찾으므로 열 순서를 바꿔도 됩니다 */
 function memberRows_() {
   var s = SpreadsheetApp.getActive().getSheetByName(MEMBERS); if (!s || s.getLastRow() < 2) return [];
   var v = s.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim(); });
-  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iB = h.indexOf('생년월일'), iM = h.indexOf('생월');
+  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iM = h.indexOf('생월');
   if (iN < 0) iN = 0; if (iE < 0) iE = 1; if (iA < 0) iA = 2;
   var out = [];
   for (var i = 1; i < v.length; i++) {
     var name = String(v[i][iN] || '').trim(); if (!name) continue;
-    out.push({ row: i + 1, name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: (iM >= 0 ? parseMonthDay_(v[i][iM]) : null) || (iB >= 0 ? parseBirth_(v[i][iB]) : null) });
+    out.push({ row: i + 1, name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: iM >= 0 ? parseMonthDay_(v[i][iM]) : null });
   }
   return out;
 }
 function readMembers_() { return memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age }; }); }
-/* 회원명단 생월(또는 생년월일)이 적힌 회원이 생월자로 자동 송출됩니다 (송출 화면이 이번 달만 골라 보여 줌) */
+/* 회원명단 생월 칸이 적힌 회원이 생월자로 자동 송출됩니다 (송출 화면이 이번 달만 골라 보여 줌) */
 function birthdaysFromMembers_() {
   return memberRows_().filter(function (m) { return m.birth; }).map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
 }
