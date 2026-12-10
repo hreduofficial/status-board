@@ -295,6 +295,13 @@ body.role-admin .roomctl{display:flex}
 .trio{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr);gap:10px 12px}
 @media (max-width:420px){.trio{grid-template-columns:1fr 1fr}.trio>.f:first-child{grid-column:1/-1}}
 .ab.etc{background:#FFF4D6;color:#9A6B00}
+.ab.ok{background:#DDF3E6;color:#1B7A45}.ab.late{background:#FFE9D2;color:#B45F06}.ab.ask{background:#EFE3FA;color:#7B3FB0}
+body.role-staff #aFormCol,body.role-staff #aAdm{display:none!important}body.role-staff [data-pane=att]{grid-template-columns:minmax(0,760px)}
+body:not(.role-staff) #tCard{display:none!important}
+.tg{font-weight:800;margin:14px 0 6px;color:#12705F}.tst{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #E6EFEC}
+.tst .nm{min-width:130px;font-weight:800}.tst .nm small{font-weight:500;color:#667}.tst .bt{display:flex;gap:6px;flex-wrap:wrap}
+.tst .bt button{border:1.5px solid #CFE0DA;background:#fff;border-radius:999px;padding:.55em 1.1em;font-weight:800;cursor:pointer;font-size:15px}
+.tst .bt button.on.ok{background:#1B7A45;color:#fff;border-color:#1B7A45}.tst .bt button.on.absent{background:#C2413A;color:#fff;border-color:#C2413A}.tst .bt button.on.sick{background:#2F5DB3;color:#fff;border-color:#2F5DB3}.tst .bt button.on.late{background:#D9801A;color:#fff;border-color:#D9801A}.tst .bt button.on.ask{background:#7B3FB0;color:#fff;border-color:#7B3FB0}
 .picks button.on:not(.absent):not(.sick):not(.room){background:var(--green);border-color:var(--green);color:#fff}
 .vks{display:flex;flex-wrap:wrap;gap:.3em;margin-bottom:.25em}
 .vks .vk{margin-bottom:0}
@@ -425,7 +432,7 @@ body.pv .b-tools{display:none}
 
 <!-- 출결 -->
 <main class="wrap" data-pane="att" hidden>
-  <div class="col"><form class="card" id="aForm" autocomplete="off">
+  <div class="col" id="aFormCol"><form class="card" id="aForm" autocomplete="off">
     <h2><span id="aTitle">출석 등록</span><small class="hint">송출 화면에는 나오지 않습니다</small></h2>
     <div class="fields">
       <div class="f full">구분<div class="picks" id="aType"></div></div>
@@ -442,7 +449,10 @@ body.pv .b-tools{display:none}
     <div class="row" style="margin-top:14px"><button class="btn primary" type="submit" id="aSubmit">등록</button><button class="btn" type="button" id="aCancel" hidden>취소</button></div>
     <p class="hint" style="margin:10px 0 0">목록에서 '보강 잡기'를 누르면 보강 탭으로 넘어가 이름, 학년, 사유가 미리 채워집니다.</p>
   </form></div>
-  <div class="col"><section class="card">
+  <div class="col"><section class="card" id="tCard">
+    <h2>출석부 <small class="hint" id="tHint"></small></h2>
+    <div id="tList"></div>
+  </section><section class="card" id="aAdm">
     <h2>출석 현황 <span class="seg" id="aFilter"><button data-f="today" class="on">오늘</button><button data-f="week">이번 주</button><button data-f="nomk">보강 미정</button><button data-f="all">전체</button></span></h2>
     <ul class="list" id="aList"></ul>
   </section></div>
@@ -880,7 +890,7 @@ window.B={pad,WD,ymd,addDays,esc,hm,roomList,roomSt,normRoom,roomHTML,maskName,m
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {esc,ymd,addDays,md,today,roomHTML,normRoom,roomList,roomSt,maskName,hm,endOf,durOf,byTime,nState,period,REQ_ST}=B;
 const D=Store.data,uid=Store.uid;
-const DURS=[10,20,30,40,50,60,70,80,90,100,110,120],REASONS=['결석','병결','여행','기타'];
+const DURS=[10,20,30,40,50,60,70,80,90,100,110,120],REASONS=['결석','병결','여행','기타'],ATYPES=['출석','지각','결석','병결','확인요청','여행','기타'];
 const S={tab:'nt',aType:'결석',aRoom:'',aEdit:null,aFilter:'today',mLink:null,mRoom:'',mDur:0,mReason:'',mEdit:null,mFilter:'today',nEdit:null,vEdit:null,vBus:'',vKind:[],vFilter:'today',rEdit:null,rFilter:'open',role:null};
 let tT=null;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,2400)}
 const isAdmin=()=>!!S.role;   // 송출용 단계: 로그인한 계정은 모두 관리자
@@ -900,7 +910,7 @@ function setTab(t){S.tab=t;$$('#tabs button').forEach(b=>b.classList.toggle('on'
 const roomBtns=sel=>roomList().map(r=>`<button type="button" class="room${sel===r?' on':''}" style="${B.roomSt(r)}" data-v="${esc(r)}">${esc(r)}</button>`).join('');
 function picks(){
   $('#mRoom').innerHTML=roomBtns(S.mRoom);$('#aRoom').innerHTML=roomBtns(S.aRoom);
-  $('#aType').innerHTML=REASONS.map(t=>`<button type="button" class="${t==='결석'?'absent':t==='병결'?'sick':''}${S.aType===t?' on':''}" data-v="${t}">${t}</button>`).join('');
+  $('#aType').innerHTML=ATYPES.map(t=>`<button type="button" class="${t==='결석'?'absent':t==='병결'?'sick':''}${S.aType===t?' on':''}" data-v="${t}">${t}</button>`).join('');
   const d=S.mDur||+B.settings().defaultDur;
   $('#mDur').innerHTML=(DURS.includes(d)?DURS:[...DURS,d].sort((a,b)=>a-b)).map(m=>`<option value="${m}"${d===m?' selected':''}>${m}분</option>`).join('');
   $('#mReasonT').innerHTML=REASONS.map(r=>`<button type="button" class="${S.mReason===r?'on':''}" data-v="${r}">${r}</button>`).join('');
@@ -931,13 +941,36 @@ $('#mDur').addEventListener('change',()=>S.mDur=+$('#mDur').value);pick('#mReaso
 /* ---------- 출결 ---------- */
 const mkOf=a=>a.makeupId&&D.makeups.find(m=>m.id===a.makeupId);
 function renderAtt(){
+  renderTeach();
   const t=today(),[w0,w1]=weekRange();let a=D.attendance||[];
   if(S.aFilter==='today')a=a.filter(x=>x.date===t);else if(S.aFilter==='week')a=a.filter(x=>x.date>=w0&&x.date<=w1);else if(S.aFilter==='nomk')a=a.filter(x=>!mkOf(x));
   $('#aList').innerHTML=a.length?groups(a.slice().sort((x,y)=>String(x.name).localeCompare(String(y.name),'ko')),'date',attLi,true):'<li class="empty" style="display:block">해당하는 학생이 없습니다</li>';
 }
+/* 선생님 출석부: 내 학생 중 오늘 수업이 있고, 시작 5분 전~5분 후인 학생만 */
+const T_OPEN=5,T_CLOSE=5,T_DOW='월화수목금토일';
+function tMin(t){const m=String(t||'').match(/(\d{1,2})\s*(?:[:시]\s*(\d{1,2}))?/);if(!m)return -1;const h=+m[1],i=+(m[2]||0);return h>23||i>59?-1:h*60+i}
+function tToday(m){const ds=String(m.days||'').replace(/\s/g,''),w=T_DOW[(new Date().getDay()+6)%7];return (!ds||ds.includes('매일')||ds.includes(w))&&tMin(m.time)>=0}
+const tId=m=>'c_'+today()+'_'+m.name+'_'+tMin(m.time);
+const T_BTN=[['출석','ok'],['결석','absent'],['병결','sick'],['지각','late'],['확인요청','ask']];
+function renderTeach(){
+  if(S.role!=='staff')return;
+  const d=new Date(),now=d.getHours()*60+d.getMinutes(),all=(D.members||[]).filter(tToday);
+  const open=all.filter(m=>{const s=tMin(m.time);return now>=s-T_OPEN&&now<=s+T_CLOSE}).sort((a,b)=>tMin(a.time)-tMin(b.time)||String(a.name).localeCompare(String(b.name),'ko'));
+  const rec=Object.fromEntries((D.attendance||[]).map(a=>[a.id,a]));
+  let h='';
+  if(open.length){const g={};open.forEach(m=>(g[m.time]=g[m.time]||[]).push(m));
+    h=Object.keys(g).map(k=>`<div class="tg">${esc(k)} 수업 · ${g[k].length}명</div>`+g[k].map(m=>{const r=rec[tId(m)];
+      return `<div class="tst" data-name="${esc(m.name)}" data-time="${esc(m.time)}"><div class="nm">${esc(m.name)}${m.en?` <small>${esc(m.en)}</small>`:''}${m.age?` <small>${esc(m.age)}세</small>`:''}</div><div class="bt">${T_BTN.map(([t,c])=>`<button type="button" data-s="${t}" class="${c}${r&&r.type===t?' on':''}">${t}</button>`).join('')}</div></div>`}).join('')).join('');
+    $('#tHint').textContent='수업 시작 '+T_OPEN+'분 전부터 '+T_CLOSE+'분 후까지만 체크할 수 있습니다'}
+  else{const nx=all.map(m=>tMin(m.time)).filter(s=>s-T_OPEN>now).sort((a,b)=>a-b)[0];
+    h=`<p class="empty" style="display:block">지금 열려 있는 출석부가 없습니다${nx!=null?`<br>다음 출석부: ${pad(Math.floor(nx/60))}:${pad(nx%60)} 수업 (${T_OPEN}분 전에 열립니다)`:all.length?'<br>오늘 남은 수업이 없습니다':'<br>오늘 내 학생의 수업이 없습니다'}</p>`;$('#tHint').textContent=''}
+  if($('#tList').dataset.h!==h){$('#tList').innerHTML=h;$('#tList').dataset.h=h}
+}
+$('#tList').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const row=b.closest('.tst'),m=(D.members||[]).find(x=>x.name===row.dataset.name&&x.time===row.dataset.time);if(!m)return;
+  save([{col:'attendance',id:tId(m),obj:{name:m.name,en:m.en||'',grade:m.age||'',date:today(),type:b.dataset.s,time:m.time}}],m.name+' '+b.dataset.s)});
 function attLi(a){const m=mkOf(a);
   const lk=!m?'<span class="pill wait">보강 미정</span>':`<span class="pill on">${m.done?'보강 완료':'보강 '+esc(md(m.date))+' '+esc(m.time)}</span>`;
-  return `<li data-id="${esc(a.id)}"><div class="lt"><span class="ab ${a.type==='병결'?'sick':a.type==='결석'?'absent':'etc'}">${esc(a.type)}</span></div>
+  return `<li data-id="${esc(a.id)}"><div class="lt"><span class="ab ${a.type==='병결'?'sick':a.type==='결석'?'absent':a.type==='출석'?'ok':a.type==='지각'?'late':a.type==='확인요청'?'ask':'etc'}">${esc(a.type)}</span></div>
     <div class="lm"><b>${esc(a.name)}</b>${a.en?`<span class="en">${esc(a.en)}</span>`:''}${a.grade?` <span class="pill wait">${esc(a.grade)}</span>`:''}<div class="meta">${roomHTML(a.room)}${a.teacher?`<span>${esc(a.teacher)} 선생님</span>`:''}${lk}${a.memo?`<span class="why">${esc(a.memo)}</span>`:''}</div></div>
     <div class="acts">${m?'':'<button class="btn sm primary" data-act="mk">보강 잡기</button>'}<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button></div></li>`}
 $('#aFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.aFilter=b.dataset.f;segOn('#aFilter',S.aFilter);renderAtt()}});
@@ -1356,6 +1389,7 @@ function renderRk(){const cm=new Date().getMonth()+1,a=(D.birthdays||[]).filter(
 $('#rkList').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const name=b.closest('li').dataset.name,m=rkMonth(),done=b.dataset.act==='rk1';
   if(!['admin','manager'].includes(S.role))return toast('원장님·팀장님 계정만 바꿀 수 있습니다');
   if(rkIsDone(name)===done)return;save([{col:'rkd',id:m+'_'+name,obj:{name,month:m,done,doneAt:done?today():''}}],done?name+' RKD 지급 완료':name+' 지급 예정으로 되돌렸습니다')});
+setInterval(()=>{try{renderTeach()}catch(e){}},15000);
 function renderAll(){renderRk();renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
   $('#teachers').innerHTML=[...new Set([...(D.attendance||[]),...D.makeups,...D.requests].map(x=>x.teacher).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}
 function applyRole(){
