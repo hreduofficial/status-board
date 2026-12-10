@@ -164,7 +164,8 @@ body.role-admin .roomctl{display:flex}
 .b-head h1 small{font-family:var(--f-ko);font-size:.42em;color:#fff;font-weight:700;letter-spacing:0;margin-left:.6em;vertical-align:.35em}
 .b-head .brand img{height:5.2vh}
 .b-clock{text-align:right}
-.b-clock .time{font-family:var(--f-en);font-weight:600;font-size:calc(7.2vh*var(--zh,1));line-height:1;color:var(--mint);font-variant-numeric:tabular-nums}
+.b-clock .time{font-family:var(--f-en);font-weight:600;font-size:calc(9.4vh*var(--zh,1));line-height:1;color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.b-clock .time small{font-size:.4em;font-weight:700;margin-left:.25em;letter-spacing:.04em;color:#fff}
 .b-clock .date{font-size:calc(3.4vh*var(--zh,1));margin-top:.9vh;color:#fff;font-weight:700;letter-spacing:.02em;white-space:nowrap}
 .b-main{flex:1;min-height:0;display:grid;gap:1.4vw;padding:2vh 1.8vw 1.6vh}
 .panel{min-height:0;display:flex;flex-direction:column;gap:1vh;background:#fff;border-radius:2vh;padding:1.4vh 1.1vw;box-shadow:0 .3vh 1.8vh rgba(18,112,95,.09)}
@@ -836,7 +837,7 @@ function noticeCards(box,ns,per,pgEl){
 function startBoard({render,root}){
   const D=document,q=s=>D.querySelector(s);let pageStart=Date.now(),maxPages=1;
   const draw=()=>{maxPages=render()||1};
-  function clock(){const d=new Date();q('#clk').textContent=hm(d);q('#hdDate').textContent=d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+WD[d.getDay()]+'요일'}
+  function clock(){const d=new Date();{const h=d.getHours(),h12=h%12||12;q('#clk').innerHTML=h12+':'+pad(d.getMinutes())+'<small>'+(h<12?'AM':'PM')+'</small>'}q('#hdDate').textContent=d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+WD[d.getDay()]+'요일'}
   let lastMin=-1,day=today();
   setInterval(()=>{clock();const now=Date.now(),dur=(+settings().pageSec||8)*1000,el=now-pageStart;
     q('#prog').style.width=maxPages>1?Math.min(100,el/dur*100)+'%':'0';
