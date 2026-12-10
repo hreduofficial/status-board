@@ -627,7 +627,6 @@ body.pv .b-tools{display:none}
       <label class="f">송출 화면 글자 크기<select id="sZ"><option value="1">기본 (1배)</option><option value="1.3">조금 크게 (1.3배)</option><option value="1.6">크게 (1.6배)</option><option value="1.8">더 크게 (1.8배)</option><option value="2">아주 크게 (2배)</option></select></label>
       <label class="f">송출 화면 보강 줄 수<select id="sPer"><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
       <label class="f">송출 화면 공지 개수<select id="sNPer"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-      <label class="f">송출 화면 차량 줄 수<select id="sVPer"><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
       <label class="f">페이지 넘김 (초)<select id="sSec"><option>6</option><option>8</option><option>10</option><option>15</option><option>20</option></select></label>
       <label class="f">기본 보강 시간<select id="sDur"><option value="10">10분</option><option value="20">20분</option><option value="30">30분</option><option value="40">40분</option><option value="50">50분</option><option value="60">60분</option><option value="70">70분</option><option value="80">80분</option><option value="90">90분</option><option value="100">100분</option><option value="110">110분</option><option value="120">120분</option></select></label>
     </div>
@@ -1306,9 +1305,9 @@ window.bkRender=function(){if(!$('#rTeacher').value){const w=($('#who').textCont
 })();
 
 /* ---------- 설정 · 정리 · 백업 ---------- */
-function fillSet(){const s=B.settings();$('#sTicker').value=s.ticker;$('#sPer').value=String(s.perPage);$('#sNPer').value=String(s.noticePer);$('#sSec').value=String(s.pageSec);$('#sDur').value=String(s.defaultDur);$('#sVPer').value=String(s.vehiclePer);$('#sZ').value=String(s.textScale||1.6);$('#sCenter').value=s.centerText||''}
+function fillSet(){const s=B.settings();$('#sTicker').value=s.ticker;$('#sPer').value=String(s.perPage);$('#sNPer').value=String(s.noticePer);$('#sSec').value=String(s.pageSec);$('#sDur').value=String(s.defaultDur);$('#sZ').value=String(s.textScale||1.6);$('#sCenter').value=s.centerText||''}
 $('#sSave').onclick=()=>{if(!isAdmin())return toast('화면 설정은 원장님 계정만 바꿀 수 있습니다');
-  save([{col:'settings',id:'display',obj:{ticker:$('#sTicker').value.trim(),perPage:+$('#sPer').value,noticePer:+$('#sNPer').value,pageSec:+$('#sSec').value,defaultDur:+$('#sDur').value,vehiclePer:+$('#sVPer').value,textScale:+$('#sZ').value||1.6,centerText:$('#sCenter').value.trim(),...(typeof B.settings().rooms==='string'?{rooms:B.settings().rooms}:{}),...(typeof B.settings().buses==='string'?{buses:B.settings().buses}:{}),...(typeof B.settings().ctypes==='string'?{ctypes:B.settings().ctypes}:{})}}],'설정을 저장했습니다 · 송출 화면에 바로 반영됩니다')};
+  save([{col:'settings',id:'display',obj:{ticker:$('#sTicker').value.trim(),perPage:+$('#sPer').value,noticePer:+$('#sNPer').value,pageSec:+$('#sSec').value,defaultDur:+$('#sDur').value,textScale:+$('#sZ').value||1.6,centerText:$('#sCenter').value.trim(),...(typeof B.settings().rooms==='string'?{rooms:B.settings().rooms}:{}),...(typeof B.settings().buses==='string'?{buses:B.settings().buses}:{}),...(typeof B.settings().ctypes==='string'?{ctypes:B.settings().ctypes}:{})}}],'설정을 저장했습니다 · 송출 화면에 바로 반영됩니다')};
 $('#cleanBtn').onclick=function(){if(!isAdmin())return toast('원장님 계정만 정리할 수 있습니다');
   const cut=ymd(addDays(new Date(),-31)),t=today(),ops=[];
   (D.attendance||[]).filter(a=>a.date<cut).forEach(a=>ops.push({col:'attendance',id:a.id,del:true}));
@@ -1346,7 +1345,7 @@ function applyRole(){
 let tab0='nt';try{tab0=localStorage.getItem('sb-tab')||'nt'}catch(e){}
 resetA();resetM();resetN();resetV();resetC();if(!['nt','att','mk','vh','cs','bk','set'].includes(tab0))tab0='nt';setTab(tab0);
 Store.on(()=>{renderAll();csMaybePop();if(!S.setTouched)fillSet()});
-['#sTicker','#sCenter','#sZ','#sPer','#sNPer','#sSec','#sDur','#sVPer'].forEach(s=>$(s).addEventListener('input',()=>S.setTouched=true));
+['#sTicker','#sCenter','#sZ','#sPer','#sNPer','#sSec','#sDur'].forEach(s=>$(s).addEventListener('input',()=>S.setTouched=true));
 /* ---------- 명단 로그인 (구글 시트판) ---------- */
 const G=$('#gateWrap');
 function gateShow(msg){G.hidden=false;G.classList.remove('wait');$('#app').hidden=true;$('#board').hidden=true;document.body.classList.remove('big','role-admin','role-manager','role-staff','role-support','role-screen');
