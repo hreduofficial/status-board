@@ -295,7 +295,7 @@ body.role-admin .roomctl{display:flex}
 .trio{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr);gap:10px 12px}
 @media (max-width:420px){.trio{grid-template-columns:1fr 1fr}.trio>.f:first-child{grid-column:1/-1}}
 .ab.etc{background:#FFF4D6;color:#9A6B00}
-.sm-it{display:block!important;cursor:pointer;padding:10px 4px}.sm-it .lm b{margin-right:.4em}.sm-it:hover{background:#F3F8F6}body.role-staff #cLeft,body.role-staff #cCalCard,body.role-staff #cListCard{display:none!important}body.role-staff [data-pane=cs]{grid-template-columns:minmax(0,760px)}
+.resch{gap:8px}body.role-staff .adm-only,body.role-support .adm-only{display:none!important}.sm-it{display:block!important;cursor:pointer;padding:10px 4px}.sm-it .lm b{margin-right:.4em}.sm-it:hover{background:#F3F8F6}body.role-staff #cLeft,body.role-staff #cCalCard,body.role-staff #cListCard{display:none!important}body.role-staff [data-pane=cs]{grid-template-columns:minmax(0,760px)}
 .ab.ok{background:#DDF3E6;color:#1B7A45}.ab.late{background:#FFE9D2;color:#B45F06}.ab.ask{background:#EFE3FA;color:#7B3FB0}
 body.role-staff #aFormCol,body.role-staff #aAdm{display:none!important}body.role-staff [data-pane=att]{grid-template-columns:minmax(0,760px)}
 body:not(.role-staff) #tCard{display:none!important}
@@ -801,10 +801,10 @@ const durOf=i=>+i.dur||+settings().defaultDur||50;
 const startOf=i=>new Date(i.date+'T'+(i.time||'23:59'));
 const endOf=i=>new Date(startOf(i).getTime()+durOf(i)*60000);
 function mkStatus(i){const now=new Date(),m=Math.round((startOf(i)-now)/60000);
-  if(i.done)return ['fin','완료'];if(!i.time)return ['wait','시간 미정'];if(now>=endOf(i))return ['end','종료'];
+  if(i.canceled)return ['end','취소'];if(i.done)return ['fin','완료'];if(!i.time)return ['wait','시간 미정'];if(now>=endOf(i))return ['end','종료'];
   if(m>60)return ['wait','대기'];if(m>0)return ['soon',m+'분 후'];if(m>-10)return ['live','지금 입실'];return ['late','수업 중']}
 const byTime=a=>a.slice().sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))||String(x.name).localeCompare(String(y.name),'ko'));
-function todayMakeups(arr){const t=today(),a=byTime(arr.filter(i=>i.date===t)),over=i=>i.done||new Date()>=endOf(i);
+function todayMakeups(arr){const t=today(),a=byTime(arr.filter(i=>i.date===t&&!i.canceled)),over=i=>i.done||new Date()>=endOf(i);
   return [...a.filter(i=>!over(i)),...a.filter(over)]}   // 끝난 보강은 아래로
 
 /* 공지 */
@@ -979,7 +979,7 @@ function renderTeach(){
 $('#tList').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const row=b.closest('.tst'),m=(D.members||[]).find(x=>x.name===row.dataset.name&&x.time===row.dataset.time);if(!m)return;
   save([{col:'attendance',id:tId(m),obj:{name:m.name,en:m.en||'',grade:m.age||'',date:today(),type:b.dataset.s,time:m.time}}],m.name+' '+b.dataset.s)});
 function attLi(a){const m=mkOf(a);
-  const lk=!m?'<span class="pill wait">보강 미정</span>':`<span class="pill on">${m.done?'보강 완료':'보강 '+esc(md(m.date))+' '+esc(m.time)}</span>`;
+  const lk=!m?'<span class="pill wait">보강 미정</span>':`<span class="pill on">${m.canceled?'보강 취소':m.done?'보강 완료':'보강 '+esc(md(m.date))+' '+esc(m.time)}</span>`;
   return `<li data-id="${esc(a.id)}"><div class="lt"><span class="ab ${a.type==='병결'?'sick':a.type==='결석'?'absent':a.type==='출석'?'ok':a.type==='지각'?'late':(a.type==='미확인'||a.type==='확인요청')?'ask':'etc'}">${esc(a.type)}</span></div>
     <div class="lm"><b>${esc(a.name)}</b>${a.en?`<span class="en">${esc(a.en)}</span>`:''}${a.grade?` <span class="pill wait">${esc(a.grade)}</span>`:''}<div class="meta">${roomHTML(a.room)}${a.teacher?`<span>${esc(a.teacher)} 선생님</span>`:''}${lk}${a.memo?`<span class="why">${esc(a.memo)}</span>`:''}</div></div>
     <div class="acts">${m?'':'<button class="btn sm primary" data-act="mk">보강 잡기</button>'}<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button></div></li>`}
@@ -1005,18 +1005,24 @@ function startLink(a){resetM();S.mLink=a.id;setTab('mk');
   $('#mTitle').textContent=a.name+' 보강 잡기';$('#mHint').textContent=md(a.date)+' '+a.type;$('#mCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'});$('#mDate').focus()}
 
 /* ---------- 보강 ---------- */
-const pub=m=>({date:m.date,time:m.time,dur:m.dur,name:maskName(m.name),en:m.en||'',room:m.room||'',teacher:m.teacher||'',done:!!m.done});
+const pub=m=>({date:m.date,time:m.time,dur:m.dur,name:maskName(m.name),en:m.en||'',room:m.room||'',teacher:m.teacher||'',done:!!m.done,canceled:!!m.canceled});
 function renderMk(){
   const t=today();let a=D.makeups;
-  if(S.mFilter==='today')a=a.filter(x=>x.date===t);else if(S.mFilter==='up')a=a.filter(x=>!x.done&&x.date>=t);else if(S.mFilter==='done')a=a.filter(x=>x.done);
+  if(S.mFilter==='today')a=a.filter(x=>x.date===t);else if(S.mFilter==='up')a=a.filter(x=>!x.done&&!x.canceled&&x.date>=t);else if(S.mFilter==='done')a=a.filter(x=>x.done);
   $('#mList').innerHTML=a.length?groups(byTime(a),'date',mkLi,S.mFilter==='done'||S.mFilter==='all'):'<li class="empty" style="display:block">해당하는 보강이 없습니다</li>';
 }
 function mkLi(m){const why=[m.reasonType,m.reason].filter(Boolean).join(' · ');
-  return `<li data-id="${esc(m.id)}" class="${m.done?'dim':''}"><div class="lt">${m.time?`${esc(m.time)}<small>${durOf(m)}분</small>`:'미정'}</div>
-    <div class="lm"><b>${esc(m.name)}</b>${m.en?`<span class="en">${esc(m.en)}</span>`:''}${m.grade?` <span class="pill wait">${esc(m.grade)}</span>`:''}${m.done?' <span class="pill done">완료</span>':''}<div class="meta">${m.absDate?`<span>결석 ${esc(md(m.absDate))}</span>`:''}${roomHTML(m.room)}${m.teacher?`<span>${esc(m.teacher)} 선생님</span>`:''}<span>${m.time?esc(m.time)+'~'+hm(endOf(m)):'시간 미정'}</span>${why?`<span class="why">${esc(why)}</span>`:''}</div>${m.memo?`<div class="meta"><span class="why">📝 ${esc(m.memo)}</span></div>`:''}</div>
-    <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button>${'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button>'}</div></li>`}
+  return `<li data-id="${esc(m.id)}" class="${m.done||m.canceled?'dim':''}"><div class="lt">${m.time?`${esc(m.time)}<small>${durOf(m)}분</small>`:'미정'}</div>
+    <div class="lm"><b>${esc(m.name)}</b>${m.en?`<span class="en">${esc(m.en)}</span>`:''}${m.grade?` <span class="pill wait">${esc(m.grade)}</span>`:''}${m.canceled?' <span class="pill done">취소 확정</span>':m.done?' <span class="pill done">완료</span>':''}<div class="meta">${m.absDate?`<span>결석 ${esc(md(m.absDate))}</span>`:''}${roomHTML(m.room)}${m.teacher?`<span>${esc(m.teacher)} 선생님</span>`:''}<span>${m.time?esc(m.time)+'~'+hm(endOf(m)):'시간 미정'}</span>${why?`<span class="why">${esc(why)}</span>`:''}</div>${m.memo?`<div class="meta"><span class="why">📝 ${esc(m.memo)}</span></div>`:''}</div>
+    ${S.mResch===m.id?`<div class="resch row" style="grid-column:1/-1;margin-top:6px"><input type="date" id="rsDate" value="${esc(m.date||'')}"><input type="time" id="rsTime" value="${esc(m.time||'')}"><button class="btn sm primary" data-act="rssave">변경 저장</button><button class="btn sm" data-act="rscancel">닫기</button></div>`:''}
+    <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button><button class="btn sm${m.canceled?'':' danger'}" data-act="cancel">${m.canceled?'취소 되돌리기':'취소 확정'}</button><button class="btn sm" data-act="resch">일정 변경</button>${'<button class="btn sm adm-only" data-act="edit">수정</button><button class="btn sm danger adm-only" data-act="del">삭제</button>'}</div></li>`}
 $('#mFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.mFilter=b.dataset.f;segOn('#mFilter',S.mFilter);renderMk()}});
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,m=D.makeups.find(x=>x.id===id);if(!m)return;
+  if(b.dataset.act==='cancel'){if(m.canceled){const n={...m,canceled:false};return save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],'취소를 되돌렸습니다')}
+    return arm(b,'정말 취소 확정',()=>{const n={...m,canceled:true};save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],m.name+' 보강 취소 확정')})}
+  if(b.dataset.act==='resch'){S.mResch=S.mResch===id?null:id;return renderMk()}
+  if(b.dataset.act==='rscancel'){S.mResch=null;return renderMk()}
+  if(b.dataset.act==='rssave'){const d=$('#rsDate').value,tm=$('#rsTime').value;if(!d)return toast('새 날짜를 선택해 주세요');S.mResch=null;const n={...m,date:d,time:tm};return save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],m.name+' 보강 일정을 '+md(d)+(tm?' '+tm:'')+'(으)로 바꿨습니다')}
   if(b.dataset.act==='done'){const n={...m,done:!m.done};save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],n.done?m.name+' 보강 완료':'예정으로 되돌렸습니다')}
   if(b.dataset.act==='chg'){resetM();$('#mName').value=m.name||'';$('#mEn').value=m.en||'';$('#mGrade').value=m.grade||'';$('#mTeacher').value=m.teacher||'';S.mRoom=normRoom(m.room);S.mDur=+m.dur||0;picks();
     $('#mHint').textContent=`'${m.name}' 보강 변경 · 새 날짜와 시간을 정해 등록해 주세요 (기존 보강 일정은 그대로 남습니다)`;window.scrollTo({top:0,behavior:'smooth'})}
@@ -1485,7 +1491,7 @@ function render(){
   const t=q('#ticker');if(t.textContent!==s.ticker)t.textContent=s.ticker||'';
   const a=B.fill(q('#mkList'),{rows:mk,per:+s.perPage||7,html:i=>B.makeupRow(i,false),empty:['오늘 보강 일정 없음','보강이 등록되면 여기에 자동으로 표시됩니다'],pgEl:q('#mkPg')});
   const b=B.noticeCards(q('#ntList'),ns,+s.noticePer||3,q('#ntPg'));
-  {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&x.date>t0&&String(x.date).slice(0,7)===t0.slice(0,7)).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
+  {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&!x.canceled&&x.date>t0&&String(x.date).slice(0,7)===t0.slice(0,7)).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
     const fk=t0+'|'+up.map(x=>[x.id,x.date,x.time,x.name,x.room].join('/')).join(','),fr=q('#fuRun');
     q('#fuCnt').textContent=up.length?up.length+'명':'';q('#fuEmpty').hidden=!!up.length;
     if(fr.dataset.k!==fk){fr.dataset.k=fk;
@@ -1569,7 +1575,7 @@ document.querySelectorAll('form').forEach(f=>{
     const U=Store.user;if(!U||U.role==='screen'||U.role==='support')return;
     const bd=document.getElementById('board');if(bd&&!bd.hidden)return;
     const now=new Date(),t=ymd(now),tm=ymd(new Date(now.getTime()+86400000));
-    const due=(Store.data.makeups||[]).filter(m=>!m.done&&!m.time&&m.date&&m.date>=t&&m.date<=tm);
+    const due=(Store.data.makeups||[]).filter(m=>!m.done&&!m.canceled&&!m.time&&m.date&&m.date>=t&&m.date<=tm);
     let cnt={};try{cnt=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
     const list=due.filter(m=>(cnt[m.id]||0)<MAXN);if(!list.length)return;
     shown=true;list.forEach(m=>{cnt[m.id]=(cnt[m.id]||0)+1});try{localStorage.setItem(KEY,JSON.stringify(cnt))}catch(e){}

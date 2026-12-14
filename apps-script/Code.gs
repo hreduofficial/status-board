@@ -329,7 +329,7 @@ function maskName_(n) { n = String(n || '').trim(); var sx = (n.match(/\d+$/) ||
 function maskBase_(n) { if (n.length < 2) return n; if (n.length === 2) return n.charAt(0) + '*'; return n.charAt(0) + new Array(n.length - 1).join('*') + n.charAt(n.length - 1); }
 function pick_(o, keys) { var r = { id: o.id }; keys.forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 function screenView_(c, rows) {
-  if (c === 'pubMakeups') return rows.map(function (o) { var r = pick_(o, ['date', 'time', 'dur', 'en', 'room', 'teacher', 'done']); r.name = maskName_(o.name); return r; });
+  if (c === 'pubMakeups') return rows.filter(function (o) { return !(o.canceled === true || o.canceled === 'true'); }).map(function (o) { var r = pick_(o, ['date', 'time', 'dur', 'en', 'room', 'teacher', 'done']); r.name = maskName_(o.name); return r; });
   if (c === 'birthdays') return rows.map(function (o) { var r = pick_(o, ['en', 'month', 'day', 'rkd']); r.name = maskName_(o.name); return r; });
   if (c === 'notices') return rows.filter(function (o) { return o.scope === 'public'; });
   return rows;
@@ -458,8 +458,13 @@ function writeOps(token, opsJson) {
         if (o.col !== 'makeups' && o.col !== 'pubMakeups') return;
         var rows = cache[o.col] = cache[o.col] || readCol_(o.col), old = null;
         for (var k = 0; k < rows.length; k++) if (rows[k].id === String(o.id)) { old = rows[k]; break; }
-        if (!old || o.del) throw new Error('보강 일정은 원장님·팀장님만 등록·수정·삭제할 수 있습니다 (보강 완료 표시만 가능)');
-        o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
+        if (!old || o.del) throw new Error('보강 일정은 원장님·팀장님만 등록·수정·삭제할 수 있습니다 (보강 완료·취소 확정·일정 변경만 가능)');
+        var nv = o.obj || {};
+        o.obj = Object.assign({}, old, {
+          done: !!nv.done, canceled: !!nv.canceled,
+          date: /^\d{4}-\d{2}-\d{2}$/.test(String(nv.date || '')) ? String(nv.date) : old.date,
+          time: (nv.time === '' || /^\d{1,2}:\d{2}$/.test(String(nv.time || ''))) ? String(nv.time) : old.time
+        });
       });
     }
     /* 교재 요청(선생님): 내 담당 학생 앞으로 새 요청 · 내가 올린 '요청' 상태 건 수정·취소만 가능 (상태 변경·남의 요청 불가). 팀장님은 원장님과 같음 */
