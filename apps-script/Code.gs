@@ -15,7 +15,8 @@ var TABS = {
   requests: '교재요청',
   books: '교재목록',
   consults: '상담사항',
-  rkd: 'RKD지급'
+  rkd: 'RKD지급',
+  smemo: '학생메모'
 };
 var ROSTER = '어드민명단';
 var OLD_ROSTER = '명단';   /* 예전 이름: 처음 실행 때 어드민명단으로 바꿉니다 */
@@ -107,7 +108,7 @@ function logoutAll() { ownerOnly_(); var e = String(Date.now()); PropertiesServi
 
 function ensureSheets_(force) {
   var P = PropertiesService.getScriptProperties();
-  if (!force && P.getProperty('init5') === '1') return;
+  if (!force && P.getProperty('init6') === '1') return;
   var ss = SpreadsheetApp.getActive();
   var r = ss.getSheetByName(ROSTER), old = ss.getSheetByName(OLD_ROSTER);
   if (!r && old) { old.setName(ROSTER); r = old; }
@@ -149,7 +150,7 @@ function ensureSheets_(force) {
       s.getRange(1, 1).setValue(head_('id')); styleHead_(s, 1); s.setFrozenRows(1);
     }
   });
-  P.setProperty('init5', '1');
+  P.setProperty('init6', '1');
 }
 /* 처음 만들 때만 쓰는 임시 비밀번호 (헷갈리는 글자 O 0 I l 제외) */
 function randomPw_() {
@@ -389,7 +390,7 @@ function birthdaysFromMembers_() {
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books', 'rkd'] : u.role === 'staff' ? ['consults', 'vehicles', 'rkd'] : u.role === 'admin' ? [] : ['consults'];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd', 'smemo'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books', 'rkd', 'smemo'] : u.role === 'staff' ? ['consults', 'vehicles', 'rkd'] : u.role === 'admin' ? [] : ['consults', 'smemo'];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
@@ -406,6 +407,10 @@ function loadAll(token) {
     out.members = mine.map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time }; });
     mine.forEach(function (m) { ids[attId_(n0.date, m)] = 1; });
     out.attendance = (out.attendance || []).filter(function (a) { return ids[a.id]; });
+    /* 교재 요청·학생 메모도 내 담당 학생 것만 */
+    var mn = {}; mine.forEach(function (m) { mn[m.name] = 1; });
+    out.requests = (out.requests || []).filter(function (r) { return r.uid === u.id || mn[r.target]; });
+    out.smemo = (out.smemo || []).filter(function (r) { return mn[r.name]; });
   } else out.members = (u.role === 'admin' || u.role === 'manager') ? readMembers_() : [];
   return JSON.stringify(out);
 }
@@ -424,7 +429,7 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(상담·화면설정 제외) · 선생님 출석·보강 · 지원팀 없음(공지·차량 보기만) */
-  var CAN = { manager: ['notices', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests', 'rkd'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: ['makeups', 'pubMakeups'] };
+  var CAN = { manager: ['notices', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests', 'books', 'rkd'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests', 'smemo'], support: ['makeups', 'pubMakeups'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
@@ -433,11 +438,11 @@ function writeOps(token, opsJson) {
   try {
     /* 선생님 출석 체크: 내 학생 + 오늘 수업 + 출석부가 열린 시간(수업 5분 전~5분 후)에만, 상태 5가지만 */
     if (u.role === 'staff') {
-      var mineS = null, nowS = nowInfo_(), exA = null, STATES = ['출석', '결석', '병결', '지각', '확인요청'];
+      var mineS = null, nowS = nowInfo_(), exA = null, STATES = ['출석', '결석', '병결', '지각', '미확인'];
       ops.forEach(function (o) {
         if (o.col !== 'attendance') return;
         if (o.del || !o.obj) throw new Error('선생님은 출석 기록을 삭제할 수 없습니다');
-        if (STATES.indexOf(o.obj.type) < 0) throw new Error('출석·결석·병결·지각·확인요청만 누를 수 있습니다');
+        if (STATES.indexOf(o.obj.type) < 0) throw new Error('출석·결석·병결·지각·미확인만 누를 수 있습니다');
         mineS = mineS || myStudents_(u); exA = exA || readCol_('attendance');
         var m = null; mineS.forEach(function (x) { if (attId_(nowS.date, x) === String(o.id)) m = x; });
         if (!m) throw new Error('내 학생의 오늘 수업이 아닙니다');
@@ -457,15 +462,32 @@ function writeOps(token, opsJson) {
         o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
       });
     }
-    /* 교재 요청: 원장님 외에는 새 요청 올리기와, 내가 올린 '요청' 상태 건 취소만 가능 (상태 변경·남의 요청 삭제 불가) */
-    if (u.role !== 'admin' && ops.some(function (o) { return o.col === 'requests'; })) {
-      var rq = readCol_('requests');
+    /* 교재 요청(선생님): 내 담당 학생 앞으로 새 요청 · 내가 올린 '요청' 상태 건 수정·취소만 가능 (상태 변경·남의 요청 불가). 팀장님은 원장님과 같음 */
+    if (u.role !== 'admin' && u.role !== 'manager' && ops.some(function (o) { return o.col === 'requests'; })) {
+      var rq = readCol_('requests'), mineR = null;
       ops.forEach(function (o) {
         if (o.col !== 'requests') return;
         var old = null; rq.forEach(function (r) { if (r.id === String(o.id)) old = r; });
         if (o.del) { if (!old || old.uid !== u.id || (old.status || 'req') !== 'req') throw new Error('내가 낸 요청 중 아직 \'요청\' 상태인 것만 취소할 수 있습니다'); return; }
-        if (old) throw new Error('요청 상태는 원장님만 바꿀 수 있습니다');
+        if (old && (old.uid !== u.id || (old.status || 'req') !== 'req')) throw new Error('내가 낸 \'요청\' 상태의 건만 수정할 수 있습니다');
+        mineR = mineR || myStudents_(u);
+        var tg = String((o.obj && o.obj.target) || ''), okS = mineR.some(function (m) { return m.name === tg; });
+        if (!okS) throw new Error('내 담당 학생 앞으로만 교재를 요청할 수 있습니다');
         o.obj = o.obj || {}; o.obj.status = 'req'; o.obj.uid = u.id; o.obj.doneAt = '';
+      });
+    }
+    /* 학생 메모(주간·월간, 선생님): 내 담당 학생만 */
+    if (u.role === 'staff') {
+      var mineM = null, smOld = null;
+      ops.forEach(function (o) {
+        if (o.col !== 'smemo') return;
+        mineM = mineM || myStudents_(u); smOld = smOld || readCol_('smemo');
+        var old = null; smOld.forEach(function (r) { if (r.id === String(o.id)) old = r; });
+        if (o.del) { if (!old || old.tid !== u.id) throw new Error('내가 쓴 메모만 지울 수 있습니다'); return; }
+        var v = o.obj || {}, nm = String(v.name || ''), per = v.period === 'month' ? 'month' : v.period === 'week' ? 'week' : '', key = String(v.key || '');
+        if (!mineM.some(function (m) { return m.name === nm; })) throw new Error('내 담당 학생의 메모만 쓸 수 있습니다');
+        if (!per || !/^\d{4}-(W\d{2}|\d{2})$/.test(key) || String(o.id) !== 'sm_' + per + '_' + key + '_' + nm) throw new Error('메모 기간이 올바르지 않습니다');
+        o.obj = { name: nm, period: per, key: key, text: String(v.text || '').slice(0, 1000), tid: u.id, who: u.name, at: Date.now() };
       });
     }
     var by = {}; ops.forEach(function (o) { (by[o.col] = by[o.col] || []).push(o); });
