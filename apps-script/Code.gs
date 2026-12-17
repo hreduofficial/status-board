@@ -15,12 +15,14 @@ var TABS = {
   requests: '교재요청',
   books: '교재목록',
   consults: '상담사항',
-  rkd: 'RKD지급'
+  rkd: 'RKD지급',
+  smemo: '학생메모'
 };
 var ROSTER = '어드민명단';
 var OLD_ROSTER = '명단';   /* 예전 이름: 처음 실행 때 어드민명단으로 바꿉니다 */
 var MEMBERS = '회원명단';
-var MEMBERS_HEAD = ['이름', '영어 이름', '연령', '연락처', '생월'];
+var MEMBERS_HEAD = ['이름', '영어 이름', '연령', '연락처', '생월', '담당 아이디', '요일', '수업 시간'];
+var OPEN_BEFORE = 5, CLOSE_AFTER = 5;   /* 선생님 출석부: 수업 시작 5분 전에 열리고 5분 후에 닫힘 */
 var ROSTER_HEAD = ['이름', '아이디', '비밀번호', '권한', '메모'];
 /* 시트 첫 줄에 보이는 이름 (괄호 안은 프로그램이 쓰는 이름이라 지우지 마세요) */
 var LABELS = {
@@ -106,7 +108,7 @@ function logoutAll() { ownerOnly_(); var e = String(Date.now()); PropertiesServi
 
 function ensureSheets_(force) {
   var P = PropertiesService.getScriptProperties();
-  if (!force && P.getProperty('init4') === '1') return;
+  if (!force && P.getProperty('init6') === '1') return;
   var ss = SpreadsheetApp.getActive();
   var r = ss.getSheetByName(ROSTER), old = ss.getSheetByName(OLD_ROSTER);
   if (!r && old) { old.setName(ROSTER); r = old; }
@@ -114,13 +116,38 @@ function ensureSheets_(force) {
   if (mo) {
     var hd = mo.getRange(1, 1, 1, Math.max(1, mo.getLastColumn())).getValues()[0].map(function (x) { return String(x).trim(); });
     if (hd.indexOf('생월') < 0) { var mc = hd.length + 1; mo.getRange(1, mc).setValue('생월').setFontWeight('bold').setBackground('#E3F1EC'); mo.getRange(1, mc, mo.getMaxRows(), 1).setNumberFormat('@'); mo.getRange(1, mc).setNote('생일 월(또는 월/일). 예) 12 · 12/11 · 12월 11일 — 해당 월 학생이 송출 화면 생월자 박스에 나옵니다. 비워 두면 생년월일 칸으로 판단합니다'); }
-    if (hd.indexOf('생년월일') < 0) { var bc = hd.length + 1; mo.getRange(1, bc).setValue('생년월일').setFontWeight('bold').setBackground('#E3F1EC'); mo.getRange(1, bc, mo.getMaxRows(), 1).setNumberFormat('@'); mo.getRange(1, bc).setNote('예) 2016-03-05 (해당 월의 생일 학생이 송출 화면 생월자 박스에 나옵니다)'); }
+    /* 생년월일 칸은 없앴습니다: 아직 값이 남아 있으면 생월 칸(예: 12/25)으로 옮긴 뒤, 모두 옮겨졌을 때만 그 칸을 지웁니다 */
+    hd = mo.getRange(1, 1, 1, Math.max(1, mo.getLastColumn())).getValues()[0].map(function (x) { return String(x).trim(); });
+    var iB = hd.indexOf('생년월일'), iM = hd.indexOf('생월');
+    if (iB >= 0 && iM >= 0) {
+      var nR = Math.max(0, mo.getLastRow() - 1), allOk = true, changed = false;
+      if (nR > 0) {
+        var bv = mo.getRange(2, iB + 1, nR, 1).getDisplayValues(), mv = mo.getRange(2, iM + 1, nR, 1).getDisplayValues(), outM = [];
+        for (var q = 0; q < nR; q++) {
+          var bb = String(bv[q][0]).trim(), mm = String(mv[q][0]).trim();
+          if (!bb || mm) { outM.push([mm]); continue; }
+          var pb = parseBirth_(bb);
+          if (pb) { outM.push([pb.month + '/' + pb.day]); changed = true; } else { outM.push([mm]); allOk = false; }
+        }
+        if (changed) mo.getRange(2, iM + 1, nR, 1).setNumberFormat('@').setValues(outM);
+      }
+      if (allOk) mo.deleteColumn(iB + 1);
+    }
+  }
+  if (mo) {
+    var h2 = mo.getRange(1, 1, 1, Math.max(1, mo.getLastColumn())).getValues()[0].map(function (x) { return String(x).trim(); });
+    var notes = { '담당 아이디': '이 학생의 출석을 체크할 선생님 계정의 아이디(어드민명단의 아이디). 여러 명이면 쉼표로 구분', '요일': '수업 요일. 예) 월수금 · 화목 · 비워 두면 매일', '수업 시간': '수업 시작 시각. 예) 16:00 — 선생님 출석부가 5분 전에 열리고 5분 후에 닫힙니다' };
+    Object.keys(notes).forEach(function (k) {
+      if (h2.indexOf(k) >= 0) return;
+      var c = h2.length + 1; h2.push(k);
+      mo.getRange(1, c).setValue(k).setFontWeight('bold').setBackground('#E3F1EC').setNote(notes[k]); mo.getRange(1, c, mo.getMaxRows(), 1).setNumberFormat('@');
+    });
   }
   if (mo && String(mo.getRange('C1').getValue()) === '학년') mo.getRange('C1').setValue('연령');
   if (!ss.getSheetByName(MEMBERS)) {
     var m = ss.insertSheet(MEMBERS, 1);
     m.getRange(1, 1, 1, MEMBERS_HEAD.length).setValues([MEMBERS_HEAD]).setFontWeight('bold').setBackground('#E3F1EC');
-    m.getRange('A:E').setNumberFormat('@'); m.setFrozenRows(1); m.setColumnWidths(1, 5, 140);
+    m.getRange('A:H').setNumberFormat('@'); m.setFrozenRows(1); m.setColumnWidths(1, 8, 120);
   }
   if (!r) {
     r = ss.insertSheet(ROSTER, 0);
@@ -139,7 +166,7 @@ function ensureSheets_(force) {
       s.getRange(1, 1).setValue(head_('id')); styleHead_(s, 1); s.setFrozenRows(1);
     }
   });
-  P.setProperty('init4', '1');
+  P.setProperty('init6', '1');
 }
 /* 처음 만들 때만 쓰는 임시 비밀번호 (헷갈리는 글자 O 0 I l 제외) */
 function randomPw_() {
@@ -318,7 +345,7 @@ function maskName_(n) { n = String(n || '').trim(); var sx = (n.match(/\d+$/) ||
 function maskBase_(n) { if (n.length < 2) return n; if (n.length === 2) return n.charAt(0) + '*'; return n.charAt(0) + new Array(n.length - 1).join('*') + n.charAt(n.length - 1); }
 function pick_(o, keys) { var r = { id: o.id }; keys.forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 function screenView_(c, rows) {
-  if (c === 'pubMakeups') return rows.map(function (o) { var r = pick_(o, ['date', 'time', 'dur', 'en', 'room', 'teacher', 'done']); r.name = maskName_(o.name); return r; });
+  if (c === 'pubMakeups') return rows.filter(function (o) { return !(o.canceled === true || o.canceled === 'true'); }).map(function (o) { var r = pick_(o, ['date', 'time', 'dur', 'en', 'room', 'teacher', 'done']); r.name = maskName_(o.name); return r; });
   if (c === 'birthdays') return rows.map(function (o) { var r = pick_(o, ['en', 'month', 'day', 'rkd']); r.name = maskName_(o.name); return r; });
   if (c === 'notices') return rows.filter(function (o) { return o.scope === 'public'; });
   return rows;
@@ -334,33 +361,52 @@ function parseMonthDay_(t) {
 }
 function parseBirth_(t) {
   t = String(t || '').trim();
-  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  var m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{2})\D+(\d{1,2})\D+(\d{1,2})/) || t.match(/^(\d{4})(\d{2})(\d{2})$/) || t.match(/^(\d{2})(\d{2})(\d{2})$/);
   if (!m) return null;
   var mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
   return { month: mo, day: d };
 }
-/* 회원명단 한 줄씩: 제목 줄의 이름(이름·영어 이름·연령·생년월일)으로 열을 찾으므로 열 순서를 바꿔도 됩니다 */
+/* 회원명단 한 줄씩: 제목 줄의 이름(이름·영어 이름·연령·생월)으로 열을 찾으므로 열 순서를 바꿔도 됩니다 */
 function memberRows_() {
   var s = SpreadsheetApp.getActive().getSheetByName(MEMBERS); if (!s || s.getLastRow() < 2) return [];
   var v = s.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim(); });
-  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iB = h.indexOf('생년월일'), iM = h.indexOf('생월');
+  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iM = h.indexOf('생월'), iT = h.indexOf('담당 아이디'), iD = h.indexOf('요일'), iH = h.indexOf('수업 시간');
   if (iN < 0) iN = 0; if (iE < 0) iE = 1; if (iA < 0) iA = 2;
   var out = [];
   for (var i = 1; i < v.length; i++) {
     var name = String(v[i][iN] || '').trim(); if (!name) continue;
-    out.push({ row: i + 1, name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: (iM >= 0 ? parseMonthDay_(v[i][iM]) : null) || (iB >= 0 ? parseBirth_(v[i][iB]) : null) });
+    out.push({ row: i + 1, tid: iT >= 0 ? String(v[i][iT] || '').trim() : '', days: iD >= 0 ? String(v[i][iD] || '').trim() : '', time: iH >= 0 ? String(v[i][iH] || '').trim() : '', name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: iM >= 0 ? parseMonthDay_(v[i][iM]) : null });
   }
   return out;
 }
 function readMembers_() { return memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age }; }); }
-/* 회원명단 생월(또는 생년월일)이 적힌 회원이 생월자로 자동 송출됩니다 (송출 화면이 이번 달만 골라 보여 줌) */
+/* ---- 선생님 출석부: 회원명단의 '담당 아이디'가 내 아이디인 학생만, 수업 시작 5분 전~5분 후에만 ---- */
+function myStudents_(u) {
+  var me = String(u.id).toLowerCase();
+  return memberRows_().filter(function (m) { return m.tid && m.tid.split(/[,\/\s]+/).some(function (t) { return t.toLowerCase() === me; }); });
+}
+function nowInfo_() {
+  var tz = Session.getScriptTimeZone(), d = new Date();
+  return { date: Utilities.formatDate(d, tz, 'yyyy-MM-dd'), dow: +Utilities.formatDate(d, tz, 'u'), min: +Utilities.formatDate(d, tz, 'H') * 60 + +Utilities.formatDate(d, tz, 'm') };
+}
+function parseClassMin_(t) {
+  var m = String(t || '').match(/(\d{1,2})\s*(?:[:시]\s*(\d{1,2}))?/); if (!m) return -1;
+  var h = +m[1], i = +(m[2] || 0); return (h > 23 || i > 59) ? -1 : h * 60 + i;
+}
+function classToday_(m, n) {
+  var ds = String(m.days || '').replace(/\s/g, ''), w = '월화수목금토일'.charAt(n.dow - 1);
+  return (!ds || ds.indexOf('매일') >= 0 || ds.indexOf(w) >= 0) && parseClassMin_(m.time) >= 0;
+}
+function classOpen_(m, n) { var t = parseClassMin_(m.time); return n.min >= t - OPEN_BEFORE && n.min <= t + CLOSE_AFTER; }
+function attId_(date, m) { return 'c_' + date + '_' + m.name + '_' + parseClassMin_(m.time); }
+/* 회원명단 생월 칸이 적힌 회원이 생월자로 자동 송출됩니다 (송출 화면이 이번 달만 골라 보여 줌) */
 function birthdaysFromMembers_() {
   return memberRows_().filter(function (m) { return m.birth; }).map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
 }
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books', 'rkd'] : u.role === 'staff' ? ['consults', 'vehicles', 'rkd'] : u.role === 'admin' ? [] : ['consults'];
+    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd', 'smemo'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books', 'rkd', 'smemo'] : u.role === 'staff' ? ['consults', 'vehicles', 'rkd'] : u.role === 'admin' ? [] : ['consults', 'smemo'];
     if (hide.indexOf(c) >= 0) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
@@ -371,7 +417,17 @@ function loadAll(token) {
   var autoBd = birthdaysFromMembers_().map(flagRk), isScr = u.role === 'screen';
   if (isScr) autoBd = screenView_('birthdays', autoBd);
   out.birthdays = autoBd;
-  out.members = (u.role === 'admin' || u.role === 'manager' || u.role === 'staff') ? readMembers_() : [];
+  if (u.role === 'staff') {
+    /* 선생님: 내 학생(오늘 수업)과 그 출석 기록만 */
+    var mine = myStudents_(u), n0 = nowInfo_(), ids = {};
+    out.members = mine.map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time }; });
+    mine.forEach(function (m) { ids[attId_(n0.date, m)] = 1; });
+    out.attendance = (out.attendance || []).filter(function (a) { return ids[a.id]; });
+    /* 교재 요청·학생 메모도 내 담당 학생 것만 */
+    var mn = {}; mine.forEach(function (m) { mn[m.name] = 1; });
+    out.requests = (out.requests || []).filter(function (r) { return r.uid === u.id || mn[r.target]; });
+    out.smemo = (out.smemo || []).filter(function (r) { return mn[r.name]; });
+  } else out.members = (u.role === 'admin' || u.role === 'manager') ? readMembers_() : [];
   return JSON.stringify(out);
 }
 function version(token) { who_(token); return ver_(); }
@@ -389,13 +445,28 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(상담·화면설정 제외) · 선생님 출석·보강 · 지원팀 없음(공지·차량 보기만) */
-  var CAN = { manager: ['notices', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests', 'rkd'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests'], support: ['makeups', 'pubMakeups'] };
+  var CAN = { manager: ['notices', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests', 'books', 'rkd'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests', 'smemo'], support: ['makeups', 'pubMakeups'] };
   if (u.role !== 'admin') {
     var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
     if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
+    /* 선생님 출석 체크: 내 학생 + 오늘 수업 + 출석부가 열린 시간(수업 5분 전~5분 후)에만, 상태 5가지만 */
+    if (u.role === 'staff') {
+      var mineS = null, nowS = nowInfo_(), exA = null, STATES = ['출석', '결석', '병결', '지각', '미확인'];
+      ops.forEach(function (o) {
+        if (o.col !== 'attendance') return;
+        if (o.del || !o.obj) throw new Error('선생님은 출석 기록을 삭제할 수 없습니다');
+        if (STATES.indexOf(o.obj.type) < 0) throw new Error('출석·결석·병결·지각·미확인만 누를 수 있습니다');
+        mineS = mineS || myStudents_(u); exA = exA || readCol_('attendance');
+        var m = null; mineS.forEach(function (x) { if (attId_(nowS.date, x) === String(o.id)) m = x; });
+        if (!m) throw new Error('내 학생의 오늘 수업이 아닙니다');
+        if (!classToday_(m, nowS) || !classOpen_(m, nowS)) throw new Error('출석부는 수업 시작 ' + OPEN_BEFORE + '분 전부터 ' + CLOSE_AFTER + '분 후까지만 열려 있습니다');
+        var old = {}; exA.forEach(function (a) { if (a.id === String(o.id)) old = a; });
+        o.obj = Object.assign({}, old, { name: m.name, en: m.en, grade: m.age, date: nowS.date, type: o.obj.type, teacher: u.name, tid: u.id, time: m.time, makeupId: old.makeupId || '', src: 'teacher', at: Date.now() });
+      });
+    }
     /* 선생님·지원팀: 보강 일정은 보기와 '보강 완료' 표시만 가능 (등록·수정·삭제 불가) */
     if (u.role === 'staff' || u.role === 'support') {
       var cache = {};
@@ -403,19 +474,41 @@ function writeOps(token, opsJson) {
         if (o.col !== 'makeups' && o.col !== 'pubMakeups') return;
         var rows = cache[o.col] = cache[o.col] || readCol_(o.col), old = null;
         for (var k = 0; k < rows.length; k++) if (rows[k].id === String(o.id)) { old = rows[k]; break; }
-        if (!old || o.del) throw new Error('보강 일정은 원장님·팀장님만 등록·수정·삭제할 수 있습니다 (보강 완료 표시만 가능)');
-        o.obj = Object.assign({}, old, { done: !!(o.obj && o.obj.done) });
+        if (!old || o.del) throw new Error('보강 일정은 원장님·팀장님만 등록·수정·삭제할 수 있습니다 (보강 완료·취소 확정·일정 변경만 가능)');
+        var nv = o.obj || {};
+        o.obj = Object.assign({}, old, {
+          done: !!nv.done, canceled: !!nv.canceled,
+          date: /^\d{4}-\d{2}-\d{2}$/.test(String(nv.date || '')) ? String(nv.date) : old.date,
+          time: (nv.time === '' || /^\d{1,2}:\d{2}$/.test(String(nv.time || ''))) ? String(nv.time) : old.time
+        });
       });
     }
-    /* 교재 요청: 원장님 외에는 새 요청 올리기와, 내가 올린 '요청' 상태 건 취소만 가능 (상태 변경·남의 요청 삭제 불가) */
-    if (u.role !== 'admin' && ops.some(function (o) { return o.col === 'requests'; })) {
-      var rq = readCol_('requests');
+    /* 교재 요청(선생님): 내 담당 학생 앞으로 새 요청 · 내가 올린 '요청' 상태 건 수정·취소만 가능 (상태 변경·남의 요청 불가). 팀장님은 원장님과 같음 */
+    if (u.role !== 'admin' && u.role !== 'manager' && ops.some(function (o) { return o.col === 'requests'; })) {
+      var rq = readCol_('requests'), mineR = null;
       ops.forEach(function (o) {
         if (o.col !== 'requests') return;
         var old = null; rq.forEach(function (r) { if (r.id === String(o.id)) old = r; });
         if (o.del) { if (!old || old.uid !== u.id || (old.status || 'req') !== 'req') throw new Error('내가 낸 요청 중 아직 \'요청\' 상태인 것만 취소할 수 있습니다'); return; }
-        if (old) throw new Error('요청 상태는 원장님만 바꿀 수 있습니다');
+        if (old && (old.uid !== u.id || (old.status || 'req') !== 'req')) throw new Error('내가 낸 \'요청\' 상태의 건만 수정할 수 있습니다');
+        mineR = mineR || myStudents_(u);
+        var tg = String((o.obj && o.obj.target) || ''), okS = mineR.some(function (m) { return m.name === tg; });
+        if (!okS) throw new Error('내 담당 학생 앞으로만 교재를 요청할 수 있습니다');
         o.obj = o.obj || {}; o.obj.status = 'req'; o.obj.uid = u.id; o.obj.doneAt = '';
+      });
+    }
+    /* 학생 메모(주간·월간, 선생님): 내 담당 학생만 */
+    if (u.role === 'staff') {
+      var mineM = null, smOld = null;
+      ops.forEach(function (o) {
+        if (o.col !== 'smemo') return;
+        mineM = mineM || myStudents_(u); smOld = smOld || readCol_('smemo');
+        var old = null; smOld.forEach(function (r) { if (r.id === String(o.id)) old = r; });
+        if (o.del) { if (!old || old.tid !== u.id) throw new Error('내가 쓴 메모만 지울 수 있습니다'); return; }
+        var v = o.obj || {}, nm = String(v.name || ''), per = v.period === 'month' ? 'month' : v.period === 'week' ? 'week' : '', key = String(v.key || '');
+        if (!mineM.some(function (m) { return m.name === nm; })) throw new Error('내 담당 학생의 메모만 쓸 수 있습니다');
+        if (!per || !/^\d{4}-(W\d{2}|\d{2})$/.test(key) || String(o.id) !== 'sm_' + per + '_' + key + '_' + nm) throw new Error('메모 기간이 올바르지 않습니다');
+        o.obj = { name: nm, period: per, key: key, text: String(v.text || '').slice(0, 1000), tid: u.id, who: u.name, at: Date.now() };
       });
     }
     var by = {}; ops.forEach(function (o) { (by[o.col] = by[o.col] || []).push(o); });
