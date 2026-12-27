@@ -299,9 +299,10 @@ body.role-admin .roomctl,body.role-master .roomctl{display:flex}
 .resch{gap:8px}body.ro-mk .adm-only{display:none!important}.sm-it{display:block!important;cursor:pointer;padding:10px 4px}.sm-it .lm b{margin-right:.4em}.sm-it:hover{background:#F3F8F6}body.role-staff #cLeft,body.role-staff #cCalCard,body.role-staff #cListCard{display:none!important}body.role-staff [data-pane=cs]{grid-template-columns:minmax(0,760px)}
 .ab.ok{background:#DDF3E6;color:#1B7A45}.ab.late{background:#FFE9D2;color:#B45F06}.ab.ask{background:#EFE3FA;color:#7B3FB0}
 body.role-staff #aFormCol,body.role-staff #aAdm{display:none!important}body.role-staff [data-pane=att]{grid-template-columns:minmax(0,760px)}
+body.role-x-never #tCard{}.tck{width:20px;height:20px;vertical-align:-4px;accent-color:#1B7A45}.tst.lock{opacity:.55}.tst.lock .nm{cursor:default}.tst .bt button:disabled{cursor:not-allowed}.tstat{font-size:12px;font-weight:700;color:#889;margin-left:6px}.tstat.on{color:#1B7A45}.tcur{font-size:12px;color:#889;align-self:center}
 body:not(.role-staff) #tCard{display:none!important}
 .tg{font-weight:800;margin:14px 0 6px;color:#12705F}.tst{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #E6EFEC}
-.tst .nm{min-width:130px;font-weight:800}.tst .nm small{font-weight:500;color:#667}.tst .bt{display:flex;gap:6px;flex-wrap:wrap}
+.tst .nm{min-width:130px;cursor:pointer;font-weight:800}.tst .nm small{font-weight:500;color:#667}.tst .bt{display:flex;gap:6px;flex-wrap:wrap}
 .tst .bt button{border:1.5px solid #CFE0DA;background:#fff;border-radius:999px;padding:.55em 1.1em;font-weight:800;cursor:pointer;font-size:15px}
 .tst .bt button.on.ok{background:#1B7A45;color:#fff;border-color:#1B7A45}.tst .bt button.on.absent{background:#C2413A;color:#fff;border-color:#C2413A}.tst .bt button.on.sick{background:#2F5DB3;color:#fff;border-color:#2F5DB3}.tst .bt button.on.late{background:#D9801A;color:#fff;border-color:#D9801A}.tst .bt button.on.ask{background:#7B3FB0;color:#fff;border-color:#7B3FB0}
 .picks button.on:not(.absent):not(.sick):not(.room){background:var(--green);border-color:var(--green);color:#fff}
@@ -989,19 +990,22 @@ const T_BTN=[['출석','ok'],['결석','absent'],['병결','sick'],['지각','la
 function renderTeach(){
   if(S.role!=='staff')return;
   const d=new Date(),now=d.getHours()*60+d.getMinutes(),all=(D.members||[]).filter(tToday);
-  const open=all.filter(m=>{const s=tMin(m.time);return now>=s-T_OPEN&&now<=s+T_CLOSE}).sort((a,b)=>tMin(a.time)-tMin(b.time)||String(a.name).localeCompare(String(b.name),'ko'));
   const rec=Object.fromEntries((D.attendance||[]).map(a=>[a.id,a]));
-  let h='';
-  if(open.length){const g={};open.forEach(m=>(g[m.time]=g[m.time]||[]).push(m));
-    h=Object.keys(g).map(k=>`<div class="tg">${esc(k)} 수업 · ${g[k].length}명</div>`+g[k].map(m=>{const r=rec[tId(m)];
-      return `<div class="tst" data-name="${esc(m.name)}" data-time="${esc(m.time)}"><div class="nm">${esc(m.name)}${m.en?` <small>${esc(m.en)}</small>`:''}${m.age?` <small>${esc(m.age)}세</small>`:''}</div><div class="bt">${T_BTN.map(([t,c])=>`<button type="button" data-s="${t}" class="${c}${r&&r.type===t?' on':''}">${t}</button>`).join('')}</div></div>`}).join('')).join('');
-    $('#tHint').textContent='수업 시작 '+T_OPEN+'분 전부터 '+T_CLOSE+'분 후까지만 체크할 수 있습니다'}
-  else{const nx=all.map(m=>tMin(m.time)).filter(s=>s-T_OPEN>now).sort((a,b)=>a-b)[0];
-    h=`<p class="empty" style="display:block">지금 열려 있는 출석부가 없습니다${nx!=null?`<br>다음 출석부: ${pad(Math.floor(nx/60))}:${pad(nx%60)} 수업 (${T_OPEN}분 전에 열립니다)`:all.length?'<br>오늘 남은 수업이 없습니다':'<br>오늘 내 학생의 수업이 없습니다'}</p>`;$('#tHint').textContent=''}
+  const g={};all.slice().sort((a,b)=>tMin(a.time)-tMin(b.time)||String(a.name).localeCompare(String(b.name),'ko')).forEach(m=>(g[m.time]=g[m.time]||[]).push(m));
+  const DW=T_DOW[(d.getDay()+6)%7];
+  let h=Object.keys(g).map(k=>{const s0=tMin(k),op=now>=s0-T_OPEN&&now<=s0+T_CLOSE,st=op?'열림':now<s0-T_OPEN?'대기':'마감';
+    return `<div class="tg">${DW}요일 ${esc(k)} 수업 · ${g[k].length}명 <span class="tstat ${op?'on':''}">${st==='열림'?'체크 가능':st==='대기'?pad(Math.floor((s0-T_OPEN)/60))+':'+pad((s0-T_OPEN)%60)+'에 열립니다':'마감 · 수정 불가'}</span></div>`+g[k].map(m=>{const r=rec[tId(m)],t=r&&r.type;
+      const dis=op?'':' disabled';
+      return `<div class="tst${op?'':' lock'}" data-name="${esc(m.name)}" data-time="${esc(m.time)}"><label class="nm"><input type="checkbox" class="tck" data-s="출석"${t==='출석'?' checked':''}${dis}> ${esc(m.name)}${m.en?` <small>${esc(m.en)}</small>`:''}${m.age?` <small>${esc(m.age)}세</small>`:''}</label><div class="bt">${[['지각','late'],['결석','absent'],['병결','sick']].map(([x,c])=>`<button type="button" data-s="${x}" class="${c}${t===x?' on':''}"${dis}>${x}</button>`).join('')}${t&&t!=='출석'&&!['지각','결석','병결'].includes(t)?`<span class="tcur">${esc(t)}</span>`:''}</div></div>`}).join('')}).join('');
+  if(!all.length)h=`<p class="empty" style="display:block">오늘 내 학생의 수업이 없습니다</p>`;
+  $('#tHint').textContent='수업 시작 '+T_OPEN+'분 전부터 '+T_CLOSE+'분 후까지만 체크·수정할 수 있습니다';
   if($('#tList').dataset.h!==h){$('#tList').innerHTML=h;$('#tList').dataset.h=h}
 }
-$('#tList').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const row=b.closest('.tst'),m=(D.members||[]).find(x=>x.name===row.dataset.name&&x.time===row.dataset.time);if(!m)return;
-  save([{col:'attendance',id:tId(m),obj:{name:m.name,en:m.en||'',grade:m.age||'',date:today(),type:b.dataset.s,time:m.time}}],m.name+' '+b.dataset.s)});
+function tSave(row,type){const m=(D.members||[]).find(x=>x.name===row.dataset.name&&x.time===row.dataset.time);if(!m)return;
+  const s0=tMin(m.time),d=new Date(),now=d.getHours()*60+d.getMinutes();if(now<s0-T_OPEN||now>s0+T_CLOSE){renderTeach();return toast('출석 체크 시간이 아닙니다')}
+  save([{col:'attendance',id:tId(m),obj:{name:m.name,en:m.en||'',grade:m.age||'',date:today(),type:type,time:m.time}}],m.name+' '+type)}
+$('#tList').addEventListener('change',e=>{const c=e.target.closest('.tck');if(!c||c.disabled||LV('att')<2)return;tSave(c.closest('.tst'),c.checked?'출석':'미확인')});
+$('#tList').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||b.disabled||LV('att')<2)return;const row=b.closest('.tst');tSave(row,b.classList.contains('on')?'미확인':b.dataset.s)});
 function attLi(a){const m=mkOf(a);
   const lk=!m?'<span class="pill wait">보강 미정</span>':`<span class="pill on">${m.canceled?'보강 취소':m.done?'보강 완료':'보강 '+esc(md(m.date))+' '+esc(m.time)}</span>`;
   return `<li data-id="${esc(a.id)}"><div class="lt"><span class="ab ${a.type==='병결'?'sick':a.type==='결석'?'absent':a.type==='출석'?'ok':a.type==='지각'?'late':(a.type==='미확인'||a.type==='확인요청')?'ask':'etc'}">${esc(a.type)}</span></div>
