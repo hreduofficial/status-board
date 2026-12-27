@@ -511,17 +511,17 @@ function writeOps(token, opsJson) {
   try {
     /* 선생님 출석 체크: 내 학생 + 오늘 수업 + 출석부가 열린 시간(수업 5분 전~5분 후)에만, 상태 5가지만 */
     if (u.role === 'staff') {
-      var mineS = null, nowS = nowInfo_(), exA = null, STATES = ['출석', '결석', '병결', '지각', '미확인'];
+      var mineS = null, nowS = nowInfo_(), exA = null, STATES = ['출석', '지각', '병결', '여행', '확인필요', '결석', '미확인'];
       ops.forEach(function (o) {
         if (o.col !== 'attendance') return;
         if (o.del || !o.obj) throw new Error('선생님은 출석 기록을 삭제할 수 없습니다');
-        if (STATES.indexOf(o.obj.type) < 0) throw new Error('출석·결석·병결·지각·미확인만 누를 수 있습니다');
+        if (STATES.indexOf(o.obj.type) < 0) throw new Error('출석·지각·병결·여행·확인필요·결석만 누를 수 있습니다');
         mineS = mineS || myStudents_(u); exA = exA || readCol_('attendance');
         var m = null; mineS.forEach(function (x) { if (attId_(nowS.date, x) === String(o.id)) m = x; });
         if (!m) throw new Error('내 학생의 오늘 수업이 아닙니다');
         if (!classToday_(m, nowS) || !classOpen_(m, nowS)) throw new Error('출석부는 수업 시작 ' + OPEN_BEFORE + '분 전부터 ' + CLOSE_AFTER + '분 후까지만 열려 있습니다');
         var old = {}; exA.forEach(function (a) { if (a.id === String(o.id)) old = a; });
-        o.obj = Object.assign({}, old, { name: m.name, en: m.en, grade: m.age, date: nowS.date, type: o.obj.type, teacher: u.name, tid: u.id, time: m.time, makeupId: old.makeupId || '', src: 'teacher', at: Date.now() });
+        o.obj = Object.assign({}, old, { name: m.name, en: m.en, grade: m.age, date: nowS.date, type: o.obj.type, memo: String(o.obj.memo == null ? '' : o.obj.memo).slice(0, 100), teacher: u.name, tid: u.id, time: m.time, makeupId: old.makeupId || '', src: 'teacher', at: Date.now() });
       });
     }
     /* 선생님·지원팀: 보강 일정은 보기와 '보강 완료' 표시만 가능 (등록·수정·삭제 불가) */
