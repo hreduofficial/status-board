@@ -63,6 +63,7 @@ function doPost(e) {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('STATUS BOARD')
     .addItem('필요한 탭 만들기', 'setup')
+    .addItem('명단 이름 가리기 (지금 있는 이름 전체)', 'maskAllNames')
     .addItem('모든 PC 로그아웃시키기', 'logoutAll')
     .addItem('보안 점검 (약한 비밀번호 확인)', 'securityCheck')
     .addItem('비밀번호 한꺼번에 암호화', 'hashAllPasswords')
@@ -347,7 +348,75 @@ function ver_() {
 }
 function bump_() { var v = String(Date.now()); PropertiesService.getScriptProperties().setProperty('ver', v); CacheService.getScriptCache().put('ver', v, 21600); return v; }
 /* 시트를 손으로 고치면 화면에도 바로 반영 (자동) */
-function onEdit() { bump_(); }
+/* ---------- 명단 이름 자동 가리기: 회원명단·어드민명단의 이름 칸(A열)에 한글 이름을 넣으면 가운데 글자를 X로 바꿉니다 (홍길동 → 홍X동, 홍길 → 홍X) ---------- */
+function maskSheetName_(n, roster) {
+  n = String(n == null ? '' : n).trim();
+  var m = n.match(/^([가-힣]{2,10})(\d*)$/); if (!m) return n;          /* 이미 가렸거나(X 포함), 영문·공백이 있으면 그대로 */
+  var b = m[1], sx = m[2];
+  if (roster && /님$/.test(b)) return n;                                   /* 어드민명단의 '원장님' 같은 직함은 그대로 */
+  var out = b.length === 2 ? b.charAt(0) + 'X' : b.charAt(0) + new Array(b.length - 1).join('X') + b.charAt(b.length - 1);
+  return out + sx;
+}
+/* 같은 이름이 이미 있으면 뒤에 2, 3…을 붙여 구분합니다 (김X준, 김X준2) */
+function uniqueName_(base, taken, key) {
+  var b = base.replace(/\d+$/, ''), cand = base, k = 2;
+  while (taken[cand] !== undefined && taken[cand] !== key) { cand = b + k; k++; }
+  taken[cand] = key; return cand;
+}
+/* 회원명단: 같은 학생(가린 이름·영어 이름·연령이 같음)의 여러 수업 줄은 같은 이름으로 두고, 다른 학생끼리 이름이 겹칠 때만 2, 3을 붙입니다 */
+function maskRows_(sh, r0, r1, roster) {
+  if (r1 < r0) return 0;
+  var n = Math.max(1, sh.getLastRow() - 1), all = sh.getRange(2, 1, n, 3).getValues(), taken = {}, i;
+  function keyOf(r) { return roster ? '' : String(r[1] == null ? '' : r[1]).trim().toLowerCase() + '|' + String(r[2] == null ? '' : r[2]).trim(); }
+  for (i = 0; i < all.length; i++) { var t = String(all[i][0]).trim(); if (t && (i + 2 < r0 || i + 2 > r1)) taken[t] = keyOf(all[i]); }
+  var rng = sh.getRange(r0, 1, r1 - r0 + 1, 3), v = rng.getValues(), ch = 0;
+  var out = v.map(function (x) {
+    var a = String(x[0] == null ? '' : x[0]).trim(), b = maskSheetName_(a, roster), key = keyOf(x);
+    if (b !== a) { ch++; if (!roster) b = uniqueName_(b, taken, key); else taken[b] = key; } else if (a) taken[a] = key;
+    return [b === a ? x[0] : b];
+  });
+  if (ch) { var c1 = sh.getRange(r0, 1, r1 - r0 + 1, 1); c1.setNumberFormat('@'); c1.setValues(out); }
+  return ch;
+}
+function onEdit(e) {
+  try {
+    var sh = e && e.range && e.range.getSheet(), nm = sh && sh.getName();
+    if ((nm === MEMBERS || nm === ROSTER) && e.range.getColumn() <= 1 && e.range.getLastColumn() >= 1) {
+      var r0 = Math.max(2, e.range.getRow()), r1 = e.range.getLastRow();
+      maskRows_(sh, r0, r1, nm === ROSTER);
+    }
+  } catch (x) {}
+  /* 어드민명단 비밀번호 칸(C열)에 새 비밀번호를 적으면 바로 암호화합니다. 비밀번호를 잃어버렸을 때도 그 칸에 새 비밀번호를 적으면 같은 방식으로 바뀌고, 그 사람의 로그인은 모두 풀려 새 비밀번호로 다시 로그인해야 합니다 */
+  try {
+    var s2 = e && e.range && e.range.getSheet();
+    if (s2 && s2.getName() === ROSTER && e.range.getColumn() <= 3 && e.range.getLastColumn() >= 3) hashPwRows_(s2, Math.max(2, e.range.getRow()), e.range.getLastRow());
+  } catch (x2) {}
+  bump_();
+}
+function hashPwRows_(sh, r0, r1) {
+  if (r1 < r0) return 0;
+  var rng = sh.getRange(r0, 3, r1 - r0 + 1, 1), v = rng.getValues(), n = 0, weak = 0;
+  var out = v.map(function (r) {
+    var x = String(r[0] == null ? '' : r[0]);
+    if (!x || x.indexOf(HASH_PREFIX) === 0) return [r[0]];
+    n++; if (x.length < 8 || WEAK.indexOf(x.toLowerCase()) >= 0) weak++;
+    return [hashPw_(x)];
+  });
+  if (n) {
+    rng.setNumberFormat('@'); rng.setValues(out);
+    try { SpreadsheetApp.getActive().toast(n + '개 비밀번호를 암호화했습니다.' + (weak ? ' (8자 이상 영문·숫자 조합을 권장합니다)' : '') + ' 이제 이 칸에서는 원래 비밀번호가 보이지 않습니다.'); } catch (t) {}
+  }
+  return n;
+}
+/* 지금 시트에 적혀 있는 이름을 한꺼번에 가립니다 (되돌릴 수 없음: 가린 뒤에는 원래 이름이 시트에 남지 않습니다) */
+function maskAllNames() {
+  ownerOnly_();
+  var ui = SpreadsheetApp.getUi();
+  if (ui.alert('명단 이름 가리기', '회원명단·어드민명단에 적힌 모든 한글 이름의 가운데 글자를 X로 바꿉니다.\n바꾼 뒤에는 원래 이름을 되돌릴 수 없습니다. 계속할까요?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var ss = SpreadsheetApp.getActive(), n = 0;
+  [[MEMBERS, false], [ROSTER, true]].forEach(function (x) { var sh = ss.getSheetByName(x[0]); if (sh && sh.getLastRow() >= 2) n += maskRows_(sh, 2, sh.getLastRow(), x[1]); });
+  bump_(); ss.toast(n + '개 이름을 가렸습니다.');
+}
 
 function readCol_(c) {
   var s = SpreadsheetApp.getActive().getSheetByName(TABS[c]); if (!s) return [];
