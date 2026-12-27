@@ -522,7 +522,10 @@ function classOpen_(m, n) { var t = parseClassMin_(m.time); return n.min >= t - 
 function attId_(date, m) { return 'c_' + date + '_' + m.name + '_' + parseClassMin_(m.time); }
 /* 회원명단 생월 칸이 적힌 회원이 생월자로 자동 송출됩니다 (송출 화면이 이번 달만 골라 보여 줌) */
 function birthdaysFromMembers_() {
-  return memberRows_().filter(function (m) { return m.birth; }).map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
+  /* 한 학생이 수업마다 여러 줄이어도 생월자는 1명: 같은 이름+영어 이름은 생월이 적힌 첫 줄만 씁니다 */
+  var seen = {};
+  return memberRows_().filter(function (m) { if (!m.birth) return false; var k = m.name + '|' + String(m.en).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; })
+    .map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
 }
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role }, acl: acl_() };
