@@ -48,7 +48,7 @@ function doGet(e) {
 }
 
 /* 깃허브 페이지판이 부르는 입구: {fn, args} → {ok, result} */
-var API = { login: login, me: me, logout: logout, loadAll: loadAll, version: version, writeOps: writeOps };
+var API = { login: login, me: me, logout: logout, loadAll: loadAll, version: version, writeOps: writeOps, saveAcl: saveAcl };
 function doPost(e) {
   var out;
   try {
@@ -86,8 +86,15 @@ function setup() {
   ensureSheets_(true);
   installAgeTrigger_();
   var r = SpreadsheetApp.getActive().getSheetByName(ROSTER), v = r.getRange('D2:D200').getValues();
-  r.getRange('D2:D200').setValues(v.map(function (x) { return [x[0] === '관리자' ? '원장님' : x[0]]; }));
-  SpreadsheetApp.getActive().toast('명단 탭 권한 목록을 원장님·팀장님·선생님·지원팀·송출로 바꿨습니다.');
+  var hasMaster = v.some(function (x) { return x[0] === '마스터'; }), ids = r.getRange('B2:B200').getValues();
+  r.getRange('D2:D200').setValues(v.map(function (x, i) {
+    var t = x[0] === '관리자' ? '원장님' : x[0] === '선생님' ? '교육팀' : x[0] === '송출' ? '송출용' : x[0];
+    /* 마스터가 한 명도 없으면 아이디 admin(없으면 첫 원장님) 계정을 마스터로 올립니다 */
+    if (!hasMaster && String(ids[i][0]).trim() === 'admin') { t = '마스터'; hasMaster = true; }
+    return [t];
+  }));
+  if (!hasMaster) { var q = r.getRange('D2:D200').getValues(); for (var k = 0; k < q.length; k++) if (q[k][0] === '원장님') { r.getRange(k + 2, 4).setValue('마스터'); break; } }
+  SpreadsheetApp.getActive().toast('권한 이름을 마스터·원장님·팀장님·교육팀·지원팀·송출용으로 바꿨습니다.');
 }
 /* 회원명단 연령: 해가 바뀌면(1월 1일) 숫자로 적힌 연령에 1씩 더합니다. 같은 해에 두 번 올라가지 않게 막아 둡니다 */
 function addMemberAge() {
@@ -152,13 +159,13 @@ function ensureSheets_(force) {
   if (!r) {
     r = ss.insertSheet(ROSTER, 0);
     r.getRange(1, 1, 1, ROSTER_HEAD.length).setValues([ROSTER_HEAD]).setFontWeight('bold').setBackground('#12705F').setFontColor('#FFFFFF');
-    r.getRange(2, 1, 1, 5).setValues([['원장님', 'admin', randomPw_(), '원장님', '처음 로그인하면 이 칸이 자동으로 암호화됩니다. 그 뒤 비밀번호를 바꾸려면 새로 적으세요']]);
-    r.getRange(3, 1, 1, 5).setValues([['로비 TV', 'lobby', randomPw_(), '송출', '로비 PC는 이 아이디로 한 번만 로그인']]);
+    r.getRange(2, 1, 1, 5).setValues([['마스터', 'admin', randomPw_(), '마스터', '처음 로그인하면 이 칸이 자동으로 암호화됩니다. 그 뒤 비밀번호를 바꾸려면 새로 적으세요']]);
+    r.getRange(3, 1, 1, 5).setValues([['로비 TV', 'lobby', randomPw_(), '송출용', '로비 PC는 이 아이디로 한 번만 로그인']]);
     r.getRange('A:E').setNumberFormat('@');
     r.setFrozenRows(1); r.setColumnWidths(1, 5, 140);
   }
   /* 권한 칸 선택 목록은 매번 최신으로 (예전 시트도 지원팀이 보이게) */
-  var rule = SpreadsheetApp.newDataValidation().requireValueInList(['원장님', '팀장님', '선생님', '지원팀', '송출'], true).setAllowInvalid(true).build();
+  var rule = SpreadsheetApp.newDataValidation().requireValueInList(['마스터', '원장님', '팀장님', '교육팀', '지원팀', '송출용'], true).setAllowInvalid(true).build();
   r.getRange('D2:D200').setDataValidation(rule);
   Object.keys(TABS).forEach(function (c) {
     if (!ss.getSheetByName(TABS[c])) {
@@ -191,7 +198,47 @@ function checkPw_(stored, pw) {
   return same_(stored, pw);
 }
 function pwStamp_(stored) { return sha_('stamp|' + String(stored || '')).slice(0, 16); }
-function roleKey_(role) { return (role === '관리자' || role === '원장님') ? 'admin' : role === '송출' ? 'screen' : role === '팀장님' ? 'manager' : role === '지원팀' ? 'support' : 'staff'; }
+function roleKey_(role) { return role === '마스터' ? 'master' : (role === '관리자' || role === '원장님') ? 'admin' : (role === '송출' || role === '송출용') ? 'screen' : role === '팀장님' ? 'manager' : role === '지원팀' ? 'support' : 'staff'; }
+/* ---------- 권한별 항목 접근 (설정 페이지에서 마스터가 바꿈) ---------- */
+/* 항목(메뉴) → 그 항목이 쓰는 탭(컬렉션). 설정은 마스터 전용이라 여기 없음 */
+var MENUS = { nt: ['notices'], att: ['attendance'], mk: ['makeups', 'pubMakeups'], vh: ['vehicles'], bk: ['requests', 'books'], cs: ['consults', 'smemo'], rk: ['rkd'] };
+var ROLE_NAMES = { master: '마스터', admin: '원장님', manager: '팀장님', staff: '교육팀', support: '지원팀', screen: '송출용' };
+/* 0=안 보임 · 1=보기 · 2=보기+입력·수정 */
+var ACL_DEF = {
+  admin: { nt: 2, att: 2, mk: 2, vh: 2, bk: 2, cs: 2, rk: 2 },
+  manager: { nt: 2, att: 2, mk: 2, vh: 2, bk: 2, cs: 0, rk: 2 },
+  staff: { nt: 1, att: 2, mk: 1, vh: 0, bk: 2, cs: 2, rk: 0 },
+  support: { nt: 1, att: 0, mk: 1, vh: 1, bk: 0, cs: 0, rk: 0 }
+};
+function acl_() {
+  var out = {}, st = {};
+  try { st = JSON.parse(PropertiesService.getScriptProperties().getProperty('acl') || '{}') || {}; } catch (e) { st = {}; }
+  Object.keys(ACL_DEF).forEach(function (r) { out[r] = {}; Object.keys(MENUS).forEach(function (m) { var v = st[r] && st[r][m]; out[r][m] = (v === 0 || v === 1 || v === 2) ? v : ACL_DEF[r][m]; }); });
+  return out;
+}
+function lv_(u, menu) {
+  if (u.role === 'master') return 2;
+  if (u.role === 'screen') return (menu === 'nt' || menu === 'mk') ? 1 : 0;
+  var a = acl_()[u.role]; return a ? (a[menu] | 0) : 0;
+}
+function menuOf_(col) { var k = Object.keys(MENUS); for (var i = 0; i < k.length; i++) if (MENUS[k[i]].indexOf(col) >= 0) return k[i]; return ''; }
+function saveAcl(token, json) {
+  var u = who_(token); if (u.role !== 'master') throw new Error('권한 설정은 마스터만 바꿀 수 있습니다');
+  var a = JSON.parse(json), out = {};
+  Object.keys(ACL_DEF).forEach(function (r) { out[r] = {}; Object.keys(MENUS).forEach(function (m) { var v = a && a[r] && a[r][m]; if (v !== 0 && v !== 1 && v !== 2) throw new Error('권한 값이 올바르지 않습니다'); out[r][m] = v; }); });
+  PropertiesService.getScriptProperties().setProperty('acl', JSON.stringify(out));
+  return bump_();
+}
+/* 설정(화면설정) 탭: 마스터만. 단 강의실·차량·상담 구분 목록(rooms·buses·ctypes)은 입력 화면에서 각 담당이 고칠 수 있음 */
+function settingsOk_(ops) {
+  var old = {}; readCol_('settings').forEach(function (r) { if (r.id === 'display') old = r; });
+  return ops.every(function (o) {
+    if (o.col !== 'settings') return true;
+    if (o.del || !o.obj || String(o.id) !== 'display') return false;
+    var keys = {}; Object.keys(old).concat(Object.keys(o.obj)).forEach(function (k) { keys[k] = 1; });
+    return Object.keys(keys).every(function (k) { return k === 'id' || k === 'rooms' || k === 'buses' || k === 'ctypes' || JSON.stringify(old[k] === undefined ? '' : old[k]) === JSON.stringify(o.obj[k] === undefined ? '' : o.obj[k]); });
+  });
+}
 function roster_() {
   var s = SpreadsheetApp.getActive().getSheetByName(ROSTER); if (!s) return [];
   var v = s.getDataRange().getDisplayValues(); var out = [];
@@ -404,10 +451,10 @@ function birthdaysFromMembers_() {
   return memberRows_().filter(function (m) { return m.birth; }).map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
 }
 function loadAll(token) {
-  var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role } };
+  var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role }, acl: acl_() };
   Object.keys(TABS).forEach(function (c) {
-    var hide = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd', 'smemo'] : u.role === 'support' ? ['attendance', 'consults', 'requests', 'books', 'rkd', 'smemo'] : u.role === 'staff' ? ['consults', 'vehicles', 'rkd'] : u.role === 'admin' ? [] : ['consults', 'smemo'];
-    if (hide.indexOf(c) >= 0) { out[c] = []; return; }
+    var mu = menuOf_(c), hid = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd', 'smemo'].indexOf(c) >= 0 : (mu && lv_(u, mu) < 1) || (u.role === 'staff' && c === 'consults');
+    if (hid) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
   /* RKD(링키달러) 지급 완료 표시: 이번 달 완료된 학생 이름 → 생월자 항목에 rkd:1 (송출 화면은 이름을 가려서 보내므로 여기서 미리 표시) */
@@ -427,7 +474,7 @@ function loadAll(token) {
     var mn = {}; mine.forEach(function (m) { mn[m.name] = 1; });
     out.requests = (out.requests || []).filter(function (r) { return r.uid === u.id || mn[r.target]; });
     out.smemo = (out.smemo || []).filter(function (r) { return mn[r.name]; });
-  } else out.members = (u.role === 'admin' || u.role === 'manager') ? readMembers_() : [];
+  } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? readMembers_() : [];
   return JSON.stringify(out);
 }
 function version(token) { who_(token); return ver_(); }
@@ -445,10 +492,15 @@ function writeOps(token, opsJson) {
     if (o.obj) Object.keys(o.obj).forEach(function (k) { if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) throw new Error('올바르지 않은 항목 이름'); });
   });
   /* 권한별로 고칠 수 있는 탭: 원장님 전부 · 팀장님 공지·출석·보강·차량(상담·화면설정 제외) · 선생님 출석·보강 · 지원팀 없음(공지·차량 보기만) */
-  var CAN = { manager: ['notices', 'attendance', 'makeups', 'pubMakeups', 'vehicles', 'requests', 'books', 'rkd'], staff: ['attendance', 'makeups', 'pubMakeups', 'requests', 'smemo'], support: ['makeups', 'pubMakeups'] };
-  if (u.role !== 'admin') {
-    var bad = ops.filter(function (o) { return CAN[u.role].indexOf(o.col) < 0; })[0];
-    if (bad) throw new Error(({ manager: '팀장님', support: '지원팀' }[u.role] || '선생님') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
+  /* 권한별 수정 가능 범위: 설정 페이지의 '권한별 항목'을 따릅니다 (입력·수정=2). 보강은 '보기(1)'여도 보강 완료·취소 확정·일정 변경만 가능 */
+  if (u.role !== 'master') {
+    var bad = ops.filter(function (o) {
+      if (o.col === 'settings') return false;
+      var mu = menuOf_(o.col); if (!mu) return true;
+      var l = lv_(u, mu); return l >= 2 ? false : !(l === 1 && mu === 'mk');
+    })[0];
+    if (bad) throw new Error((ROLE_NAMES[u.role] || '이 계정') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
+    if (!settingsOk_(ops)) throw new Error('화면 설정은 마스터만 바꿀 수 있습니다');
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -468,7 +520,7 @@ function writeOps(token, opsJson) {
       });
     }
     /* 선생님·지원팀: 보강 일정은 보기와 '보강 완료' 표시만 가능 (등록·수정·삭제 불가) */
-    if (u.role === 'staff' || u.role === 'support') {
+    if (lv_(u, 'mk') < 2) {
       var cache = {};
       ops.forEach(function (o) {
         if (o.col !== 'makeups' && o.col !== 'pubMakeups') return;
@@ -484,7 +536,7 @@ function writeOps(token, opsJson) {
       });
     }
     /* 교재 요청(선생님): 내 담당 학생 앞으로 새 요청 · 내가 올린 '요청' 상태 건 수정·취소만 가능 (상태 변경·남의 요청 불가). 팀장님은 원장님과 같음 */
-    if (u.role !== 'admin' && u.role !== 'manager' && ops.some(function (o) { return o.col === 'requests'; })) {
+    if (u.role === 'staff' && ops.some(function (o) { return o.col === 'requests'; })) {
       var rq = readCol_('requests'), mineR = null;
       ops.forEach(function (o) {
         if (o.col !== 'requests') return;
