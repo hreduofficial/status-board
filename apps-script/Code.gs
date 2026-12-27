@@ -2,21 +2,21 @@
  * STATUS BOARD · 구글 시트판 서버 (Google Apps Script)
  * 이 스크립트는 구글 시트에 붙여 쓰는 것입니다 (시트 메뉴 확장 프로그램 > Apps Script).
  * - '어드민명단' 탭에 있는 사람만 로그인할 수 있습니다.
- * - 공지사항 · 출석사항 · 보강일정 · 차량변동 · 화면설정이 각 탭에 저장됩니다.
+ * - 공지 · 출석 · 보강 · 차량 · 교재 · 상담 · 포인트 · 설정이 각 탭에 저장됩니다.
  */
 
 var TABS = {
-  notices: '공지사항',
-  attendance: '출석사항',
-  makeups: '보강일정',
-  pubMakeups: '보강일정_송출용',
-  vehicles: '차량변동',
-  settings: '화면설정',
-  requests: '교재요청',
-  books: '교재목록',
-  consults: '상담사항',
-  rkd: 'RKD지급',
-  smemo: '학생메모'
+  notices: '공지',
+  attendance: '출석',
+  makeups: '보강',
+  pubMakeups: '보강_송출용',
+  vehicles: '차량',
+  settings: '설정',
+  requests: '교재',
+  books: '교재_목록',
+  consults: '상담',
+  rkd: '포인트',
+  smemo: '상담_학생메모'
 };
 var ROSTER = '어드민명단';
 var OLD_ROSTER = '명단';   /* 예전 이름: 처음 실행 때 어드민명단으로 바꿉니다 */
@@ -115,8 +115,13 @@ function logoutAll() { ownerOnly_(); var e = String(Date.now()); PropertiesServi
 
 function ensureSheets_(force) {
   var P = PropertiesService.getScriptProperties();
-  if (!force && P.getProperty('init6') === '1') return;
+  if (!force && P.getProperty('init7') === '1') return;
   var ss = SpreadsheetApp.getActive();
+  /* 탭 이름을 메뉴 이름(공지·출석·보강·차량·교재·상담·포인트·설정)으로 바꿉니다. 예전 이름 탭이 있고 새 이름 탭이 없을 때만 이름을 바꾸므로 내용은 그대로입니다 */
+  [['공지사항', 'notices'], ['출석사항', 'attendance'], ['보강일정', 'makeups'], ['보강일정_송출용', 'pubMakeups'], ['차량변동', 'vehicles'], ['화면설정', 'settings'], ['교재요청', 'requests'], ['교재목록', 'books'], ['상담사항', 'consults'], ['RKD지급', 'rkd'], ['학생메모', 'smemo']].forEach(function (x) {
+    var o = ss.getSheetByName(x[0]);
+    if (o && !ss.getSheetByName(TABS[x[1]])) o.setName(TABS[x[1]]);
+  });
   var r = ss.getSheetByName(ROSTER), old = ss.getSheetByName(OLD_ROSTER);
   if (!r && old) { old.setName(ROSTER); r = old; }
   var mo = ss.getSheetByName(MEMBERS);
@@ -173,7 +178,7 @@ function ensureSheets_(force) {
       s.getRange(1, 1).setValue(head_('id')); styleHead_(s, 1); s.setFrozenRows(1);
     }
   });
-  P.setProperty('init6', '1');
+  P.setProperty('init7', '1');
 }
 /* 처음 만들 때만 쓰는 임시 비밀번호 (헷갈리는 글자 O 0 I l 제외) */
 function randomPw_() {
