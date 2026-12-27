@@ -379,7 +379,27 @@ function onEdit(e) {
       maskRows_(sh, r0, r1, nm === ROSTER);
     }
   } catch (x) {}
+  /* 어드민명단 비밀번호 칸(C열)에 새 비밀번호를 적으면 바로 암호화합니다. 비밀번호를 잃어버렸을 때도 그 칸에 새 비밀번호를 적으면 같은 방식으로 바뀌고, 그 사람의 로그인은 모두 풀려 새 비밀번호로 다시 로그인해야 합니다 */
+  try {
+    var s2 = e && e.range && e.range.getSheet();
+    if (s2 && s2.getName() === ROSTER && e.range.getColumn() <= 3 && e.range.getLastColumn() >= 3) hashPwRows_(s2, Math.max(2, e.range.getRow()), e.range.getLastRow());
+  } catch (x2) {}
   bump_();
+}
+function hashPwRows_(sh, r0, r1) {
+  if (r1 < r0) return 0;
+  var rng = sh.getRange(r0, 3, r1 - r0 + 1, 1), v = rng.getValues(), n = 0, weak = 0;
+  var out = v.map(function (r) {
+    var x = String(r[0] == null ? '' : r[0]);
+    if (!x || x.indexOf(HASH_PREFIX) === 0) return [r[0]];
+    n++; if (x.length < 8 || WEAK.indexOf(x.toLowerCase()) >= 0) weak++;
+    return [hashPw_(x)];
+  });
+  if (n) {
+    rng.setNumberFormat('@'); rng.setValues(out);
+    try { SpreadsheetApp.getActive().toast(n + '개 비밀번호를 암호화했습니다.' + (weak ? ' (8자 이상 영문·숫자 조합을 권장합니다)' : '') + ' 이제 이 칸에서는 원래 비밀번호가 보이지 않습니다.'); } catch (t) {}
+  }
+  return n;
 }
 /* 지금 시트에 적혀 있는 이름을 한꺼번에 가립니다 (되돌릴 수 없음: 가린 뒤에는 원래 이름이 시트에 남지 않습니다) */
 function maskAllNames() {
