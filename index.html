@@ -299,9 +299,10 @@ body.role-admin .roomctl,body.role-master .roomctl{display:flex}
 .resch{gap:8px}body.ro-mk .adm-only{display:none!important}.sm-it{display:block!important;cursor:pointer;padding:10px 4px}.sm-it .lm b{margin-right:.4em}.sm-it:hover{background:#F3F8F6}body.role-staff #cLeft,body.role-staff #cCalCard,body.role-staff #cListCard{display:none!important}body.role-staff [data-pane=cs]{grid-template-columns:minmax(0,760px)}
 .ab.ok{background:#DDF3E6;color:#1B7A45}.ab.late{background:#FFE9D2;color:#B45F06}.ab.ask{background:#EFE3FA;color:#7B3FB0}
 body.role-staff #aFormCol,body.role-staff #aAdm{display:none!important}body.role-staff [data-pane=att]{grid-template-columns:minmax(0,760px)}
+body.role-x-never #tCard{}.tr{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #CFE0DA;border-radius:999px;padding:.4em .9em;font-weight:800;cursor:pointer;font-size:14px;background:#fff}.tr input{accent-color:#12705F}.tr.on.ok{background:#1B7A45;color:#fff}.tr.on.late{background:#D99A00;color:#fff}.tr.on.sick{background:#2F5DB3;color:#fff}.tr.on.etc{background:#6B5BB5;color:#fff}.tr.on.ask{background:#555;color:#fff}.tr.on.absent{background:#C2413A;color:#fff}.tr.on input{accent-color:#fff}.tst.lock .tr{cursor:not-allowed}.tmemo{flex:1 1 180px;min-width:140px;border:1.5px solid #CFE0DA;border-radius:10px;padding:.5em .8em;font-size:14px}.tmemo:disabled{background:#f3f6f5}.tck{width:20px;height:20px;vertical-align:-4px;accent-color:#1B7A45}.tst.lock{opacity:.55}.tst.lock .nm{cursor:default}.tst .bt button:disabled{cursor:not-allowed}.tstat{font-size:12px;font-weight:700;color:#889;margin-left:6px}.tstat.on{color:#1B7A45}.tcur{font-size:12px;color:#889;align-self:center}
 body:not(.role-staff) #tCard{display:none!important}
 .tg{font-weight:800;margin:14px 0 6px;color:#12705F}.tst{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #E6EFEC}
-.tst .nm{min-width:130px;font-weight:800}.tst .nm small{font-weight:500;color:#667}.tst .bt{display:flex;gap:6px;flex-wrap:wrap}
+.tst .nm{min-width:130px;cursor:pointer;font-weight:800}.tst .nm small{font-weight:500;color:#667}.tst .bt{display:flex;gap:6px;flex-wrap:wrap}
 .tst .bt button{border:1.5px solid #CFE0DA;background:#fff;border-radius:999px;padding:.55em 1.1em;font-weight:800;cursor:pointer;font-size:15px}
 .tst .bt button.on.ok{background:#1B7A45;color:#fff;border-color:#1B7A45}.tst .bt button.on.absent{background:#C2413A;color:#fff;border-color:#C2413A}.tst .bt button.on.sick{background:#2F5DB3;color:#fff;border-color:#2F5DB3}.tst .bt button.on.late{background:#D9801A;color:#fff;border-color:#D9801A}.tst .bt button.on.ask{background:#7B3FB0;color:#fff;border-color:#7B3FB0}
 .picks button.on:not(.absent):not(.sick):not(.room){background:var(--green);border-color:var(--green);color:#fff}
@@ -924,7 +925,7 @@ window.B={pad,WD,ymd,addDays,esc,hm,roomList,roomSt,normRoom,roomHTML,maskName,m
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {pad,esc,ymd,addDays,md,today,roomHTML,normRoom,roomList,roomSt,maskName,hm,endOf,durOf,byTime,nState,period,REQ_ST}=B;
 const D=Store.data,uid=Store.uid;
-const DURS=[10,20,30,40,50,60,70,80,90,100,110,120],REASONS=['결석','병결','여행','기타'],ATYPES=['출석','지각','결석','병결','미확인','여행','기타'];
+const DURS=[10,20,30,40,50,60,70,80,90,100,110,120],REASONS=['결석','병결','여행','기타'],ATYPES=['출석','지각','결석','병결','확인필요','미확인','여행','기타'];
 const S={tab:'nt',aType:'결석',aRoom:'',aEdit:null,aFilter:'today',mLink:null,mRoom:'',mDur:0,mReason:'',mEdit:null,mFilter:'today',nEdit:null,vEdit:null,vBus:'',vKind:[],vFilter:'today',rEdit:null,rFilter:'open',role:null};
 let tT=null;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,2400)}
 const isAdmin=()=>!!S.role;   // 송출용 단계: 로그인한 계정은 모두 관리자
@@ -986,25 +987,31 @@ function tMin(t){const m=String(t||'').match(/(\d{1,2})\s*(?:[:시]\s*(\d{1,2}))
 function tToday(m){const ds=String(m.days||'').replace(/\s/g,''),w=T_DOW[(new Date().getDay()+6)%7];return (!ds||ds.includes('매일')||ds.includes(w))&&tMin(m.time)>=0}
 const tId=m=>'c_'+today()+'_'+m.name+'_'+tMin(m.time);
 const T_BTN=[['출석','ok'],['결석','absent'],['병결','sick'],['지각','late'],['미확인','ask']];
+const T_ST=[['출석','ok'],['지각','late'],['병결','sick'],['여행','etc'],['확인필요','ask'],['결석','absent']];
 function renderTeach(){
   if(S.role!=='staff')return;
   const d=new Date(),now=d.getHours()*60+d.getMinutes(),all=(D.members||[]).filter(tToday);
-  const open=all.filter(m=>{const s=tMin(m.time);return now>=s-T_OPEN&&now<=s+T_CLOSE}).sort((a,b)=>tMin(a.time)-tMin(b.time)||String(a.name).localeCompare(String(b.name),'ko'));
   const rec=Object.fromEntries((D.attendance||[]).map(a=>[a.id,a]));
-  let h='';
-  if(open.length){const g={};open.forEach(m=>(g[m.time]=g[m.time]||[]).push(m));
-    h=Object.keys(g).map(k=>`<div class="tg">${esc(k)} 수업 · ${g[k].length}명</div>`+g[k].map(m=>{const r=rec[tId(m)];
-      return `<div class="tst" data-name="${esc(m.name)}" data-time="${esc(m.time)}"><div class="nm">${esc(m.name)}${m.en?` <small>${esc(m.en)}</small>`:''}${m.age?` <small>${esc(m.age)}세</small>`:''}</div><div class="bt">${T_BTN.map(([t,c])=>`<button type="button" data-s="${t}" class="${c}${r&&r.type===t?' on':''}">${t}</button>`).join('')}</div></div>`}).join('')).join('');
-    $('#tHint').textContent='수업 시작 '+T_OPEN+'분 전부터 '+T_CLOSE+'분 후까지만 체크할 수 있습니다'}
-  else{const nx=all.map(m=>tMin(m.time)).filter(s=>s-T_OPEN>now).sort((a,b)=>a-b)[0];
-    h=`<p class="empty" style="display:block">지금 열려 있는 출석부가 없습니다${nx!=null?`<br>다음 출석부: ${pad(Math.floor(nx/60))}:${pad(nx%60)} 수업 (${T_OPEN}분 전에 열립니다)`:all.length?'<br>오늘 남은 수업이 없습니다':'<br>오늘 내 학생의 수업이 없습니다'}</p>`;$('#tHint').textContent=''}
+  const g={};all.slice().sort((a,b)=>tMin(a.time)-tMin(b.time)||String(a.name).localeCompare(String(b.name),'ko')).forEach(m=>(g[m.time]=g[m.time]||[]).push(m));
+  const DW=T_DOW[(d.getDay()+6)%7],DT=today();
+  let h=Object.keys(g).map(k=>{const s0=tMin(k),op=now>=s0-T_OPEN&&now<=s0+T_CLOSE,st=now<s0-T_OPEN?'wait':op?'open':'end';
+    return `<div class="tg">${esc(DT)} (${DW}) ${esc(k)} 수업 · ${g[k].length}명 <span class="tstat ${op?'on':''}">${op?'체크 가능':st==='wait'?pad(Math.floor((s0-T_OPEN)/60))+':'+pad((s0-T_OPEN)%60)+'에 열립니다':'마감 · 수정 불가'}</span></div>`+g[k].map((m,i)=>{const r=rec[tId(m)]||{},t=r.type;
+      const dis=op?'':' disabled',gid='tg_'+esc(m.name)+'_'+tMin(m.time);
+      return `<div class="tst${op?'':' lock'}" data-name="${esc(m.name)}" data-time="${esc(m.time)}"><div class="nm">${i+1}. ${esc(m.name)}${m.en?` <small>${esc(m.en)}</small>`:''}${m.age?` <small>${esc(m.age)}세</small>`:''}</div><div class="bt">${T_ST.map(([x,c])=>`<label class="tr ${c}${t===x?' on':''}"><input type="radio" name="${gid}" value="${x}"${t===x?' checked':''}${dis}>${x}</label>`).join('')}</div><input class="tmemo" maxlength="100" placeholder="사유 메모" value="${esc(r.memo||'')}"${dis}></div>`}).join('')}).join('');
+  if(!all.length)h=`<p class="empty" style="display:block">오늘 내 학생의 수업이 없습니다</p>`;
+  $('#tHint').textContent='수업 시작 '+T_OPEN+'분 전부터 '+T_CLOSE+'분 후까지만 체크·수정할 수 있습니다';
+  const act=document.activeElement;if(act&&act.classList&&act.classList.contains('tmemo')&&$('#tList').contains(act))return;
   if($('#tList').dataset.h!==h){$('#tList').innerHTML=h;$('#tList').dataset.h=h}
 }
-$('#tList').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const row=b.closest('.tst'),m=(D.members||[]).find(x=>x.name===row.dataset.name&&x.time===row.dataset.time);if(!m)return;
-  save([{col:'attendance',id:tId(m),obj:{name:m.name,en:m.en||'',grade:m.age||'',date:today(),type:b.dataset.s,time:m.time}}],m.name+' '+b.dataset.s)});
+function tSave(row,type,memo){const m=(D.members||[]).find(x=>x.name===row.dataset.name&&x.time===row.dataset.time);if(!m)return;
+  const s0=tMin(m.time),d=new Date(),now=d.getHours()*60+d.getMinutes();if(now<s0-T_OPEN||now>s0+T_CLOSE){$('#tList').dataset.h='';renderTeach();return toast('출석 체크 시간이 아닙니다')}
+  save([{col:'attendance',id:tId(m),obj:{name:m.name,en:m.en||'',grade:m.age||'',date:today(),type:type,time:m.time,memo:memo||''}}],m.name+' '+type)}
+$('#tList').addEventListener('change',e=>{if(LV('att')<2)return;const row=e.target.closest('.tst');if(!row)return;
+  if(e.target.matches('input[type=radio]')&&!e.target.disabled)tSave(row,e.target.value,row.querySelector('.tmemo').value.trim());
+  else if(e.target.classList.contains('tmemo')&&!e.target.disabled){const r=row.querySelector('input[type=radio]:checked');if(!r){toast('먼저 출석 상태를 선택해 주세요');return}tSave(row,r.value,e.target.value.trim())}});
 function attLi(a){const m=mkOf(a);
   const lk=!m?'<span class="pill wait">보강 미정</span>':`<span class="pill on">${m.canceled?'보강 취소':m.done?'보강 완료':'보강 '+esc(md(m.date))+' '+esc(m.time)}</span>`;
-  return `<li data-id="${esc(a.id)}"><div class="lt"><span class="ab ${a.type==='병결'?'sick':a.type==='결석'?'absent':a.type==='출석'?'ok':a.type==='지각'?'late':(a.type==='미확인'||a.type==='확인요청')?'ask':'etc'}">${esc(a.type)}</span></div>
+  return `<li data-id="${esc(a.id)}"><div class="lt"><span class="ab ${a.type==='병결'?'sick':a.type==='결석'?'absent':a.type==='출석'?'ok':a.type==='지각'?'late':(a.type==='미확인'||a.type==='확인요청'||a.type==='확인필요')?'ask':'etc'}">${esc(a.type)}</span></div>
     <div class="lm"><b>${esc(a.name)}</b>${a.en?`<span class="en">${esc(a.en)}</span>`:''}${a.grade?` <span class="pill wait">${esc(a.grade)}</span>`:''}<div class="meta">${roomHTML(a.room)}${a.teacher?`<span>${esc(a.teacher)} 선생님</span>`:''}${lk}${a.memo?`<span class="why">${esc(a.memo)}</span>`:''}</div></div>
     <div class="acts">${m?'':'<button class="btn sm primary" data-act="mk">보강 잡기</button>'}<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button></div></li>`}
 $('#aFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.aFilter=b.dataset.f;segOn('#aFilter',S.aFilter);renderAtt()}});
