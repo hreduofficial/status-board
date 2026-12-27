@@ -353,22 +353,24 @@ function maskSheetName_(n, roster) {
   return out + sx;
 }
 /* 같은 이름이 이미 있으면 뒤에 2, 3…을 붙여 구분합니다 (김X준, 김X준2) */
-function uniqueName_(base, taken) {
+function uniqueName_(base, taken, key) {
   var b = base.replace(/\d+$/, ''), cand = base, k = 2;
-  while (taken[cand]) { cand = b + k; k++; }
-  taken[cand] = 1; return cand;
+  while (taken[cand] !== undefined && taken[cand] !== key) { cand = b + k; k++; }
+  taken[cand] = key; return cand;
 }
+/* 회원명단: 같은 학생(가린 이름·영어 이름·연령이 같음)의 여러 수업 줄은 같은 이름으로 두고, 다른 학생끼리 이름이 겹칠 때만 2, 3을 붙입니다 */
 function maskRows_(sh, r0, r1, roster) {
   if (r1 < r0) return 0;
-  var all = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getValues(), taken = {}, i;
-  for (i = 0; i < all.length; i++) { var t = String(all[i][0]).trim(); if (t && (i + 2 < r0 || i + 2 > r1)) taken[t] = 1; }
-  var rng = sh.getRange(r0, 1, r1 - r0 + 1, 1), v = rng.getValues(), ch = 0;
+  var n = Math.max(1, sh.getLastRow() - 1), all = sh.getRange(2, 1, n, 3).getValues(), taken = {}, i;
+  function keyOf(r) { return roster ? '' : String(r[1] == null ? '' : r[1]).trim().toLowerCase() + '|' + String(r[2] == null ? '' : r[2]).trim(); }
+  for (i = 0; i < all.length; i++) { var t = String(all[i][0]).trim(); if (t && (i + 2 < r0 || i + 2 > r1)) taken[t] = keyOf(all[i]); }
+  var rng = sh.getRange(r0, 1, r1 - r0 + 1, 3), v = rng.getValues(), ch = 0;
   var out = v.map(function (x) {
-    var a = String(x[0] == null ? '' : x[0]).trim(), b = maskSheetName_(a, roster);
-    if (b !== a) { ch++; if (!roster) b = uniqueName_(b, taken); else taken[b] = 1; } else if (a) taken[a] = 1;
+    var a = String(x[0] == null ? '' : x[0]).trim(), b = maskSheetName_(a, roster), key = keyOf(x);
+    if (b !== a) { ch++; if (!roster) b = uniqueName_(b, taken, key); else taken[b] = key; } else if (a) taken[a] = key;
     return [b === a ? x[0] : b];
   });
-  if (ch) { rng.setNumberFormat('@'); rng.setValues(out); }
+  if (ch) { var c1 = sh.getRange(r0, 1, r1 - r0 + 1, 1); c1.setNumberFormat('@'); c1.setValues(out); }
   return ch;
 }
 function onEdit(e) {
