@@ -548,7 +548,7 @@ function loadAll(token) {
     var mn = {}; mine.forEach(function (m) { mn[m.name] = 1; });
     out.requests = (out.requests || []).filter(function (r) { return r.uid === u.id || mn[r.target]; });
     out.smemo = (out.smemo || []).filter(function (r) { return mn[r.name]; });
-  } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? readMembers_() : [];
+  } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time, tid: m.tid }; }) : [];
   return JSON.stringify(out);
 }
 function version(token) { who_(token); return ver_(); }
