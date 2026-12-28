@@ -12,6 +12,8 @@ var TABS = {
   pubMakeups: '보강_송출용',
   vehicles: '차량',
   rides: '승하차',
+  trips: '차량_운행기록',
+  boards: '차량_탑승기록',
   settings: '설정',
   requests: '교재',
   books: '교재_목록',
@@ -208,7 +210,7 @@ function pwStamp_(stored) { return sha_('stamp|' + String(stored || '')).slice(0
 function roleKey_(role) { return role === '마스터' ? 'master' : (role === '관리자' || role === '원장님') ? 'admin' : (role === '송출' || role === '송출용') ? 'screen' : role === '팀장님' ? 'manager' : role === '지원팀' ? 'support' : 'staff'; }
 /* ---------- 권한별 항목 접근 (설정 페이지에서 마스터가 바꿈) ---------- */
 /* 항목(메뉴) → 그 항목이 쓰는 탭(컬렉션). 설정은 마스터 전용이라 여기 없음 */
-var MENUS = { nt: ['notices'], att: ['attendance'], mk: ['makeups', 'pubMakeups'], vh: ['vehicles', 'rides'], bk: ['requests', 'books'], cs: ['consults', 'smemo'], rk: ['rkd'] };
+var MENUS = { nt: ['notices'], att: ['attendance'], mk: ['makeups', 'pubMakeups'], vh: ['vehicles', 'rides', 'trips', 'boards'], bk: ['requests', 'books'], cs: ['consults', 'smemo'], rk: ['rkd'] };
 var ROLE_NAMES = { master: '마스터', admin: '원장님', manager: '팀장님', staff: '교육팀', support: '지원팀', screen: '송출용' };
 /* 0=안 보임 · 1=보기 · 2=보기+입력·수정 */
 var ACL_DEF = {
@@ -542,7 +544,7 @@ function birthdaysFromMembers_() {
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role }, acl: acl_() };
   Object.keys(TABS).forEach(function (c) {
-    var mu = menuOf_(c), hid = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rides', 'rkd', 'smemo'].indexOf(c) >= 0 : (mu && lv_(u, mu) < 1) || (u.role === 'staff' && c === 'consults');
+    var mu = menuOf_(c), hid = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rides', 'trips', 'boards', 'rkd', 'smemo'].indexOf(c) >= 0 : (mu && lv_(u, mu) < 1) || (u.role === 'staff' && c === 'consults');
     if (hid) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
     /* 승하차: 보기 권한(2 미만) 계정에는 학부모·학생 연락처를 보내지 않음 */
@@ -588,11 +590,21 @@ function writeOps(token, opsJson) {
     var bad = ops.filter(function (o) {
       if (o.col === 'settings') return false;
       var mu = menuOf_(o.col); if (!mu) return true;
-      var l = lv_(u, mu); return l >= 2 ? false : !(l === 1 && mu === 'mk');
+      var l = lv_(u, mu); if (l >= 2) return false;
+      /* 차량 '보기' 권한(지원팀): 운행 시작·대기·종료와 탑승·미탑승 기록만 남길 수 있음 (삭제 불가) */
+      if (l === 1 && mu === 'vh' && (o.col === 'trips' || o.col === 'boards') && !o.del) return false;
+      return !(l === 1 && mu === 'mk');
     })[0];
     if (bad) throw new Error((ROLE_NAMES[u.role] || '이 계정') + ' 권한으로는 ' + (TABS[bad.col] || bad.col) + '을(를) 바꿀 수 없습니다');
     if (!settingsOk_(ops)) throw new Error('화면 설정은 마스터만 바꿀 수 있습니다');
   }
+  /* 운행·탑승 기록: 누른 사람 이름은 서버가 적고, 상태 값은 정해진 것만 */
+  ops.forEach(function (o) {
+    if ((o.col !== 'trips' && o.col !== 'boards') || !o.obj) return;
+    var okSt = o.col === 'trips' ? ['대기', '운행중', '종료'] : ['탑승', '미탑승'];
+    if (okSt.indexOf(String(o.obj.state)) < 0) throw new Error('올바르지 않은 상태입니다');
+    o.obj.who = u.name;
+  });
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     /* 선생님 출석 체크: 내 학생 + 오늘 수업 + 출석부가 열린 시간(수업 5분 전~5분 후)에만, 상태 5가지만 */
