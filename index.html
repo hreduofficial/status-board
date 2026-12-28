@@ -136,6 +136,18 @@ body.ro-att #tList .tst .nm::after{content:'확인만';margin-left:8px;font-size
 body.ro-mk #mList .mreq .acts{display:none!important}.mreqh{display:block!important;padding:8px 4px 4px;border-bottom:2px solid #F1C040}.mreqh small{display:block;color:#889;font-size:12px;margin-top:2px}.mreq{background:#FFFBEA}.pill.ask{background:#555;color:#fff}
 [data-pane=vh][data-mode=ride] .vchg,[data-pane=vh][data-mode=chg] .vride{display:none!important}.vmode{grid-column:1/-1;display:flex;gap:8px;align-self:start}.vmode button{align-self:flex-start}@media (min-width:921px){#app>.wrap[data-pane=vh]{grid-template-rows:auto minmax(0,1fr)}}.vmode button{border:1.5px solid #CFE0DA;background:#fff;border-radius:999px;padding:.5em 1.2em;font-weight:800;cursor:pointer}.vmode button.on{background:#12705F;color:#fff;border-color:#12705F}
 body.ro-vh #rdForm,body.ro-vh .rdm{display:none!important}body.ro-vh [data-pane=vh][data-mode=ride] .vride>.col:first-child{display:none}.rdBusSel{margin-left:8px;border:1.5px solid #CFE0DA;border-radius:10px;padding:.3em .6em;font-size:14px;background:#fff}body:not(.ro-vh) .rdBusSel{display:none}.rdDate{margin-left:10px;border:1.5px solid #CFE0DA;border-radius:10px;padding:.3em .6em;font-size:14px}.rdbus{border-top:2px solid #E1ECE8;padding:10px 0}.rdbus h3{margin:0 0 6px;color:#12705F}.rdcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.rdcols{grid-template-columns:1fr}}.rdk{font-weight:800;font-size:13px;padding:.2em .8em;border-radius:999px;display:inline-block;margin-bottom:4px}.rdk.in{background:#E6F4EC;color:#1B7A45}.rdk.out{background:#FFF1D6;color:#9A6200}.rdr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #EEF3F1;list-style:none}.rdr .lt{min-width:48px;font-weight:800}.rdn{cursor:pointer}.rdr.open{background:#F6FBF9}.rdacts{display:flex;gap:6px;margin-top:6px}.rdm{margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer;color:#667}.rdmenu{position:fixed;z-index:90;background:#fff;border:1px solid #CFE0DA;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);overflow:hidden}.rdmenu button{display:block;width:160px;text-align:left;border:0;background:#fff;padding:.7em 1em;font-size:14px;cursor:pointer}.rdmenu button:hover{background:#EEF5F2}.rdmodal{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:95;display:flex;align-items:center;justify-content:center}.rdmodal[hidden]{display:none}.rdbox{background:#fff;border-radius:14px;padding:18px 20px;min-width:300px;max-width:92vw}.rdbox h3{margin:0 0 8px}.rdbox .row{display:flex;gap:8px;margin-top:10px}
+/* 운행 기록·탑승 버튼·실시간 대시보드 */
+.tripBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.tripBar .tb{border:2px solid #CFE0DA;background:#fff;border-radius:12px;padding:.55em 1.1em;font-weight:800;font-size:15px;cursor:pointer;color:#12705F}.tripBar .tb:disabled{opacity:.4;cursor:default}
+.tripBar .tb[data-st=대기].on{background:#FFC83D;border-color:#FFC83D;color:#4A3500}.tripBar .tb[data-st=운행중].on{background:#1B7A45;border-color:#1B7A45;color:#fff}.tripBar .tb[data-st=종료].on{background:#6B7B77;border-color:#6B7B77;color:#fff}
+.tripBar .tinfo{font-size:13px;color:#5A6B66;font-weight:700}
+.rdb{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}.rdb button{border:2px solid #CFE0DA;background:#fff;border-radius:10px;padding:.35em .8em;font-weight:800;font-size:14px;cursor:pointer;color:#5A6B66}
+.rdb button[data-bs=탑승].on{background:#1B7A45;border-color:#1B7A45;color:#fff}.rdb button[data-bs=미탑승].on{background:#C2413A;border-color:#C2413A;color:#fff}.rdb small{font-size:11px;color:#6B7B77}
+body.ro-vh [data-pane=vh][data-mode=ride]{grid-template-columns:minmax(0,1fr)!important}body.ro-vh [data-pane=vh][data-mode=ride] .vride>.col{max-width:1000px;width:100%;margin:0 auto}
+body.ro-vh #rdList .rdr{padding:14px 0;align-items:center}body.ro-vh #rdList .lt{font-size:24px;min-width:96px}body.ro-vh #rdList .lm,body.ro-vh #rdList .rdn{font-size:24px}body.ro-vh #rdList .lm .en,body.ro-vh #rdList .lm .meta{font-size:16px}body.ro-vh #rdList .rdbus h3{font-size:26px}body.ro-vh #rdList .rdk{font-size:18px}body.ro-vh .rdb button{font-size:20px;padding:.45em 1em}body.ro-vh .tripBar .tb{font-size:20px}body.ro-vh .tripBar .tinfo{font-size:16px}body.ro-vh .rdDate,body.ro-vh .rdBusSel{font-size:18px}
+.vdash .vdb{border-top:2px solid #E1ECE8;padding:10px 0}.vdash .vdb h3{margin:0 0 4px;color:#12705F;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vdash .st{font-size:12px;font-weight:800;border-radius:999px;padding:.15em .7em}
+.vdash .st.w{background:#FFF1D6;color:#9A6200}.vdash .st.g{background:#E6F4EC;color:#1B7A45}.vdash .st.e{background:#E7ECEA;color:#5A6B66}.vdash .st.n{background:#F1F4F3;color:#8A9A95}
+.vdash .cnt{font-weight:800;font-size:14px;margin:2px 0}.vdash .cnt b.ok{color:#1B7A45}.vdash .cnt b.no{color:#C2413A}.vdash .cnt b.un{color:#6B7B77}
+.vdash .nb{display:inline-block;background:#FDE3E1;color:#C2413A;border-radius:999px;padding:.15em .7em;font-size:13px;font-weight:700;margin:2px 4px 2px 0}
 body.ro-mk #mForm,body.ro-mk #mList [data-act=edit],body.ro-mk #mList [data-act=del],body.ro-mk #mList [data-act=chg],body.ro-mk #aList [data-act=mk]{display:none!important}
 #bdCard .bd-tools,#bdForm,#bdXl,body.ro-nt #nlCard,body.ro-nt #nForm,body.ro-nt #bdCard .bd-tools,body.ro-nt #nList .acts,body.ro-nt #bdList .acts,body.ro-vh #vForm,body.ro-vh #vList .acts{display:none!important}
 .cs-badge{font-style:normal;background:#C2413A;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:5px;vertical-align:middle}
@@ -654,7 +666,7 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
 <main class="wrap" data-pane="vh" data-mode="ride" hidden>
   <div class="vmode"><button type="button" data-m="ride" class="on">운행 스케줄 · 승하차</button><button type="button" data-m="chg">차량 변동</button></div>
   <div class="vride" style="display:contents">
-  <div class="col"><form class="card" id="rdForm" autocomplete="off">
+  <div class="col"><section class="card vdash" id="vDash" hidden></section><form class="card" id="rdForm" autocomplete="off">
     <h2><span id="rdTitleH">승하차 등록</span><small class="hint">송출 화면에는 나오지 않습니다</small></h2>
     <div class="fields">
       <div class="f full">구분<div class="picks" id="rdKind"></div></div>
@@ -673,6 +685,7 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
   </form><datalist id="rdNames"></datalist></div>
   <div class="col"><section class="card" id="rdBoard">
     <h2>호차별 운행 스케줄 <input type="date" id="rdDate" class="rdDate"><select id="rdBusSel" class="rdBusSel" title="호차 선택"></select></h2>
+    <div class="tripBar" id="tripBar"></div>
     <div id="rdList"></div>
   </section></div>
   </div>
@@ -835,7 +848,7 @@ window.SB_API="https://script.google.com/macros/s/AKfycbwN2yIyBUjVj2KGPvBDM7EApU
 <script>
 /* 저장소: 구글 시트 (Apps Script 서버) · 명단 로그인 */
 (function(){
-const COLS=['attendance','makeups','pubMakeups','notices','requests','settings','vehicles','rides','books','birthdays','consults','members','rkd','smemo'];
+const COLS=['attendance','makeups','pubMakeups','notices','requests','settings','vehicles','rides','books','birthdays','consults','members','rkd','smemo','trips','boards'];
 const data={};COLS.forEach(c=>data[c]=[]);
 const subs=new Set();
 const TK='statusboard.gs.token',CACHE='statusboard.gs.cache';
@@ -1051,7 +1064,7 @@ function setTab(t,multi){let set=[t];
   if(multi&&S.role==='staff'&&['att','mk'].includes(t)){const cur=S.tabs.filter(x=>['att','mk'].includes(x));
     set=cur.length&&cur.length===S.tabs.length?(cur.includes(t)?(cur.length>1?cur.filter(x=>x!==t):cur):[...cur,t]):[t]}
   set=['att','mk'].filter(x=>set.includes(x)).concat(set.filter(x=>!['att','mk'].includes(x)));
-  S.tabs=set;S.tab=set[0];try{if(S.tab==='cs')setTimeout(csOpenToday,0)}catch(e){}document.body.classList.toggle('split',set.length>1);
+  S.tabs=set;S.tab=set[0];try{if(S.tab==='cs')setTimeout(csOpenToday,0);if(S.tab==='vh')setTimeout(vhOpenToday,0)}catch(e){}document.body.classList.toggle('split',set.length>1);
   $$('#tabs button').forEach(b=>b.classList.toggle('on',set.includes(b.dataset.tab)));$$('[data-pane]').forEach(p=>p.hidden=!set.includes(p.dataset.pane));try{localStorage.setItem('sb-tab',S.tab)}catch(e){}}
 
 /* 선택 버튼 */
@@ -1378,12 +1391,42 @@ function renderRd(){
   const buses=bs.value?allBuses.filter(b=>b===bs.value):allBuses;
   const can=rdCan(),fmt=r=>{const n=(r.notes||[]).filter(x=>x.d===date),op=S.rdOpen===r.id;
     return `<li class="rdr${op?' open':''}" data-id="${esc(r.id)}"><div class="lt">${esc(r.time||'')}</div><div class="lm"><b class="rdn">${esc(r.name)}</b>${r.en?`<span class="en">${esc(r.en)}</span>`:''}${r.place?` <span class="meta">${esc(r.place)}</span>`:''}${n.map(x=>` <span class="pill ${x.k==='기타'?'wait':'imp'}">${esc(x.k)}${x.t?' · '+esc(x.t):''}</span>`).join('')}
-      ${op?`<div class="meta rdc">${(()=>{const m=rdMember(r.name)||{},tel=v=>v?`<a href="tel:${esc(String(v).replace(/[^0-9+]/g,''))}">${esc(v)}</a>`:'<span class="hint">미등록</span>';return `학부모 ${tel(m.pc||r.pc)} · 학생 ${tel(m.sc||r.sc)} · `})()}${esc(r.days||'')} ${r.start?esc(md(r.start))+'~':''}${r.end?esc(md(r.end)):''}</div><div class="rdacts">${can?'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button><button class="btn sm" data-act="note">메모</button>':''}</div>`:''}</div>${can?'<button class="rdm" data-act="menu" title="메뉴">⋮</button>':''}</li>`};
+      ${op?`<div class="meta rdc">${(()=>{const m=rdMember(r.name)||{},tel=v=>v?`<a href="tel:${esc(String(v).replace(/[^0-9+]/g,''))}">${esc(v)}</a>`:'<span class="hint">미등록</span>';return `학부모 ${tel(m.pc||r.pc)} · 학생 ${tel(m.sc||r.sc)} · `})()}${esc(r.days||'')} ${r.start?esc(md(r.start))+'~':''}${r.end?esc(md(r.end)):''}</div><div class="rdacts">${can?'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button><button class="btn sm" data-act="note">메모</button>':''}</div>`:''}</div>${rdBtns(r,date)}${can?'<button class="rdm" data-act="menu" title="메뉴">⋮</button>':''}</li>`};
   $('#rdList').innerHTML=buses.length?buses.map(b=>{const rs=all.filter(r=>r.bus===b).sort((x,y)=>String(x.time).localeCompare(y.time)||String(x.name).localeCompare(y.name,'ko'));
     const col=k=>{const a=rs.filter(r=>(r.kind||'승차')===k);return `<div class="rdcol"><div class="rdk ${k==='승차'?'in':'out'}">${k} ${a.length}명</div><ul class="list">${a.map(fmt).join('')||'<li class="empty" style="display:block">없음</li>'}</ul></div>`};
     return `<div class="rdbus"><h3>${esc(b)}</h3><div class="rdcols">${col('승차')}${col('하차')}</div></div>`}).join(''):`<p class="empty" style="display:block">${date} (${wd}요일) 운행 스케줄이 없습니다</p>`;
+  renderTrip();renderDash();
 }
 $('#rdDate').addEventListener('change',renderRd);$('#rdBusSel').addEventListener('change',renderRd);
+
+/* ---------- 운행 시작·대기·종료 기록 / 탑승·미탑승 / 실시간 대시보드 (시트 탭: 차량_운행기록, 차량_탑승기록) ---------- */
+const tripId=(d,b)=>'tp_'+d+'_'+b,brdId=(d,id)=>'bd_'+d+'_'+id;
+const nowT=()=>{const n=new Date();return [n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')};
+const TRIP_F={'대기':['waitAt','운행대기'],'운행중':['startAt','운행시작'],'종료':['endAt','운행종료']};
+const tripRow=(d,b)=>(D.trips||[]).find(x=>x.id===tripId(d,b));
+const brdRow=(d,id)=>(D.boards||[]).find(x=>x.id===brdId(d,id));
+const tHM=t=>String(t||'').slice(0,5);
+function rdBtns(r,date){if(LV('vh')<1||date!==today())return '';const k=(r.kind||'승차')==='하차'?['하차','미하차']:['탑승','미탑승'],b=brdRow(date,r.id),st=b&&b.state;
+  return `<div class="rdb">${b?`<small>${esc(tHM(b.at))}</small>`:''}<button type="button" data-bs="탑승" class="${st==='탑승'?'on':''}">${k[0]}</button><button type="button" data-bs="미탑승" class="${st==='미탑승'?'on':''}">${k[1]}</button></div>`}
+function boardSet(r,state){const date=today(),old=brdRow(date,r.id)||{};if(old.state===state)return;
+  save([{col:'boards',id:brdId(date,r.id),obj:{...old,date,rideId:r.id,name:r.name,bus:r.bus,kind:r.kind||'승차',state,at:nowT()}}],r.name+' '+state+(r.kind==='하차'?(state==='탑승'?' (하차 확인)':' (미하차)'):''))}
+function tripSet(st){const bus=$('#rdBusSel').value,date=$('#rdDate').value||today();if(!bus)return toast('호차를 먼저 선택해 주세요');if(date!==today())return toast('오늘 날짜만 기록할 수 있습니다');
+  const old=tripRow(date,bus)||{},f=TRIP_F[st];save([{col:'trips',id:tripId(date,bus),obj:{...old,date,bus,state:st,[f[0]]:nowT()}}],bus+' '+f[1]+' 기록')}
+function renderTrip(){const bar=$('#tripBar');if(!bar)return;const bus=$('#rdBusSel').value,date=$('#rdDate').value||today(),t=bus?tripRow(date,bus):null,dis=!bus||date!==today()||LV('vh')<1;
+  const h=['대기','운행중','종료'].map(st=>`<button type="button" class="tb ${t&&t.state===st?'on':''}" data-st="${st}" ${dis?'disabled':''}>${TRIP_F[st][1]}</button>`).join('')
+   +`<span class="tinfo">${!bus?'호차를 고르면 운행 시작·대기·종료를 기록할 수 있습니다':date!==today()?'오늘 날짜만 기록할 수 있습니다':t?[t.waitAt&&'대기 '+tHM(t.waitAt),t.startAt&&'시작 '+tHM(t.startAt),t.endAt&&'종료 '+tHM(t.endAt)].filter(Boolean).join(' · '):'아직 기록 없음'}</span>`;
+  if(bar.dataset.h!==h){bar.innerHTML=h;bar.dataset.h=h}}
+$('#tripBar').addEventListener('click',e=>{const b=e.target.closest('button[data-st]');if(b&&!b.disabled)tripSet(b.dataset.st)});
+function renderDash(){const el=$('#vDash');if(!el)return;if(LV('vh')<2){el.hidden=true;return}el.hidden=false;
+  const date=today(),all=(D.rides||[]).filter(r=>rdActive(r,date)),buses=[...new Set([...busList(),...all.map(r=>r.bus)])].filter(b=>all.some(r=>r.bus===b));
+  const sum={w:0,g:0,e:0};
+  const rows=buses.map(b=>{const t=tripRow(date,b),rs=all.filter(r=>r.bus===b),stc=!t?'n':t.state==='대기'?'w':t.state==='운행중'?'g':'e',stt=!t?'운행 전':t.state==='운행중'?'운행중 · '+tHM(t.startAt):t.state==='대기'?'대기 · '+tHM(t.waitAt):'종료 · '+tHM(t.endAt);
+    if(t)sum[stc]++;
+    const line=k=>{const a=rs.filter(r=>(r.kind||'승차')===k),ok=[],no=[];a.forEach(r=>{const x=brdRow(date,r.id);if(x&&x.state==='탑승')ok.push(r);else if(x&&x.state==='미탑승')no.push({r,x})});
+      if(!a.length)return '';return `<div class="cnt">${k} ${a.length}명 · <b class="ok">${k==='하차'?'하차':'탑승'} ${ok.length}</b> · <b class="no">${k==='하차'?'미하차':'미탑승'} ${no.length}</b> · <b class="un">미확인 ${a.length-ok.length-no.length}</b></div>${no.map(n=>`<span class="nb">${esc(n.r.name)} ${esc(tHM(n.x.at))}</span>`).join('')}`};
+    return `<div class="vdb"><h3>${esc(b)}<span class="st ${stc}">${esc(stt)}</span></h3>${line('승차')}${line('하차')}</div>`}).join('');
+  el.innerHTML=`<h2>실시간 대시보드 <small class="hint">오늘 ${esc(md(date))} · 운행중 ${sum.g} · 대기 ${sum.w} · 종료 ${sum.e}</small></h2>`+(rows||'<p class="empty" style="display:block">오늘 운행 스케줄이 없습니다</p>')}
+function vhOpenToday(){const e=$('#rdDate');if(e&&document.body.classList.contains('ro-vh')){e.value=today();renderRd()}}
 function rdRec(id){return (D.rides||[]).find(x=>x.id===id)}
 function rdClose(){$('#rdMenu').hidden=true}
 function rdConfirmDel(r){$('#rdBox').innerHTML=`<p><b>${esc(r.name)}</b> ${esc(r.kind||'')} (${esc(r.bus||'')}) 등록을 삭제합니다.</p><p>정말 삭제하시겠습니까?</p><div class="row"><button class="btn danger" data-act="yes">삭제</button><button class="btn" data-act="no">취소</button></div>`;$('#rdModal').hidden=false;
@@ -1399,6 +1442,7 @@ function rdNoteBox(r){const date=$('#rdDate').value||today();let kind='결석';
     if(b.dataset.act==='rm'){const ns=(cur.notes||[]).filter(x=>x.d===date),del=ns[+b.dataset.i],nn=(cur.notes||[]).filter(x=>x!==del);$('#rdModal').hidden=true;save([{col:'rides',id:r.id,obj:{...cur,notes:nn}}],'메모를 삭제했습니다')}}}
 $('#rdList').addEventListener('click',e=>{const li=e.target.closest('li.rdr');if(!li)return;const r=rdRec(li.dataset.id);if(!r)return;
   const b=e.target.closest('button');
+  if(b&&b.dataset.bs)return boardSet(r,b.dataset.bs);
   if(b&&b.dataset.act==='menu'){const rc=b.getBoundingClientRect();return rdMenuAt(r,rc.left,rc.bottom)}
   if(b&&b.dataset.act==='edit')return rdEditRec(r);
   if(b&&b.dataset.act==='del')return rdConfirmDel(r);
@@ -1880,7 +1924,7 @@ function enter(u){
   $('#who').textContent=/님$/.test(u.name||'')?u.name:(u.name||u.id)+' 님';
   applyAcl();
   applyRole();renderAll();fillSet();
-  if(!started){Store.every=u.role==='screen'?20000:15000;Store.watch(['birthdays','attendance','makeups','notices','settings','vehicles','rides','requests','books','consults','smemo']);started=true}else Store.refresh();
+  if(!started){Store.every=u.role==='screen'?20000:15000;Store.watch(['birthdays','attendance','makeups','notices','settings','vehicles','rides','requests','books','consults','smemo','trips','boards']);started=true}else Store.refresh();
   if(u.role==='screen'||window.START_SCREEN||/[?&](view=screen|screen)\b/.test(location.search)){$('#app').hidden=true;window.SB_show(true);
     $('#backBtn').textContent=u.role==='screen'?'로그아웃':'입력 화면으로'}
   else{$('#app').hidden=false;$('#backBtn').textContent='입력 화면으로'}
