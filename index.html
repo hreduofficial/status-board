@@ -148,6 +148,7 @@ body.ro-vh #rdForm,body.ro-vh .rdm{display:none!important}.rdBusSel{margin-left:
 .tripBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.tripBar .tb{border:2px solid #CFE0DA;background:#fff;border-radius:12px;padding:.55em 1.1em;font-weight:800;font-size:15px;cursor:pointer;color:#12705F}.tripBar .tb:disabled{opacity:.4;cursor:default}
 .tripBar .tb[data-st=대기].on{background:#FFC83D;border-color:#FFC83D;color:#4A3500}.tripBar .tb[data-st=운행중].on{background:#1B7A45;border-color:#1B7A45;color:#fff}.tripBar .tb[data-st=종료].on{background:#6B7B77;border-color:#6B7B77;color:#fff}
 .tripBar .tinfo{font-size:13px;color:#5A6B66;font-weight:700}.tripBar .tnote{flex-basis:100%;font-size:13px;color:#6B7B77;font-weight:700}
+.rdn{cursor:pointer;text-decoration:underline dotted #9DB8B0;text-underline-offset:4px}.rdhint{margin:0 0 8px}body.ro-vh .rdhint{font-size:16px}
 .rdb{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}.rdb button{border:2px solid #CFE0DA;background:#fff;border-radius:10px;padding:.35em .8em;font-weight:800;font-size:14px;cursor:pointer;color:#5A6B66}
 .rdb button[data-bs=탑승].on{background:#1B7A45;border-color:#1B7A45;color:#fff}.rdb button[data-bs=미탑승].on{background:#C2413A;border-color:#C2413A;color:#fff}.rdb small{font-size:11px;color:#6B7B77}
 
@@ -694,6 +695,7 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
   <div class="col"><section class="card" id="rdBoard">
     <h2>호차별 운행 스케줄 <input type="date" id="rdDate" class="rdDate"><select id="rdBusSel" class="rdBusSel" title="호차 선택"></select></h2>
     <div class="tripBar" id="tripBar"></div>
+    <p class="hint rdhint">학생 이름을 누르면 회원명단에 적힌 학부모·학생 연락처가 나옵니다.</p>
     <div id="rdList"></div>
   </section></div>
   </div>
