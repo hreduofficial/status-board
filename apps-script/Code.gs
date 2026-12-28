@@ -255,6 +255,17 @@ function roster_() {
   }
   return out;
 }
+/* 상담 알림 메일 주소: 어드민명단의 '메일' 칸(메모 칸 앞)에 적은 마스터·원장님 주소만 (칸이 비어 있으면 메일은 보내지 않음) */
+function rosterMails_() {
+  var s = SpreadsheetApp.getActive().getSheetByName(ROSTER); if (!s) return [];
+  var v = s.getDataRange().getDisplayValues(), col = v[0] ? v[0].indexOf('메일') : -1, out = [];
+  if (col < 0) return out;
+  for (var i = 1; i < v.length; i++) {
+    var rk = roleKey_(String(v[i][3] || '').trim()); if (rk !== 'master' && rk !== 'admin') continue;
+    String(v[i][col] || '').split(/[,\s;]+/).forEach(function (x) { x = x.trim().toLowerCase(); if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x) && out.indexOf(x) < 0) out.push(x); });
+  }
+  return out;
+}
 /* 로그인 잠금: 아이디별로 5번 틀리면 15분, 20번 틀리면 6시간 (없는 아이디도 똑같이 세어서 아이디 유무를 알 수 없게) */
 function lockGen_() { return PropertiesService.getScriptProperties().getProperty('lockgen') || '0'; }
 function failKey_(id) { return 'fail:' + lockGen_() + ':' + id.slice(0, 64); }

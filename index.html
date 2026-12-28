@@ -1454,8 +1454,9 @@ function csDue(){
   const t=today(),dd=n=>ymd(addDays(new Date(),n));
   return (D.consults||[]).filter(c=>(c.status||'예정')!=='완료'&&c.ntEnd!==true).map(c=>{const d=[1,2,3].find(n=>c.date===dd(n));return d?{c,d,st:csStartMs(c)}:null}).filter(Boolean).sort((a,b)=>a.d-b.d||a.st-b.st);
 }
+function csClosed(){try{return JSON.parse(sessionStorage.getItem('sb-cs-closed')||'{}')}catch(e){return {}}}
 function csAlertTick(){
-  const l=csDue(),pop=l.filter(x=>x.d===1);let el=$('#csAlert');
+  const closed=csClosed(),l=csDue(),pop=l.filter(x=>!closed[x.c.id+'_'+x.d]);let el=$('#csAlert');
   const perm0=('Notification' in window&&Notification.permission==='default');
   csPush(l);
   if(!pop.length&&!(perm0&&l.length)){if(el)el.hidden=true;return}
@@ -1464,22 +1465,23 @@ function csAlertTick(){
     el.addEventListener('click',csAlertClick)}
   el.hidden=false;
   const perm=perm0?'<button type="button" class="pri" data-a="perm">푸시 알림 허용</button>':'';
-  const key=pop.map(x=>x.c.id).join()+'|'+l.length+perm.length;
+  const key=pop.map(x=>x.c.id+'_'+x.d).join()+'|'+l.length+perm.length;
   if(S.csKey!==key){S.csKey=key;
-    el.innerHTML='<h4>상담 알림 '+l.length+'건 '+perm+'</h4><ul>'+pop.map(x=>`<li data-id="${esc(x.c.id)}"><b>${md(x.c.date)} ${esc(x.c.time||'시간 미정')}</b> ${esc(x.c.name)}${x.c.grade?' ('+esc(x.c.grade)+')':''}${x.c.type?' · '+esc(x.c.type):''}<span class="why">내일 상담입니다 (1일 전)</span><button type="button" class="end" data-a="end">상담 알림 종료</button></li>`).join('')+'</ul>'}
+    el.innerHTML='<h4>상담 알림 '+pop.length+'건 '+perm+'</h4><ul>'+pop.map(x=>`<li data-id="${esc(x.c.id)}"><b>${md(x.c.date)} ${esc(x.c.time||'시간 미정')}</b> ${esc(x.c.name)}${x.c.grade?' ('+esc(x.c.grade)+')':''}${x.c.type?' · '+esc(x.c.type):''}<span class="why">${x.d===1?'내일 상담입니다 (1일 전)':x.d+'일 전 상담입니다'}</span><button type="button" data-a="cls" data-d="${x.d}">닫기</button><button type="button" class="end" data-a="end">상담 알림 종료</button></li>`).join('')+'</ul>'}
 }
 function csPush(l){
   if(!('Notification' in window)||Notification.permission!=='granted'||!l.length)return;
   /* 같은 상담·같은 단계(3·2·1일 전)는 하루에 한 번만 */
-  let sent={};try{sent=JSON.parse(localStorage.getItem('sb-cs-push')||'{}')}catch(e){}const t=today();
+  let sent={};try{sent=JSON.parse(sessionStorage.getItem('sb-cs-push')||'{}')}catch(e){}const t=today();
   const fresh=l.filter(x=>sent[x.c.id+'_'+x.d]!==t);if(!fresh.length)return;
-  fresh.forEach(x=>sent[x.c.id+'_'+x.d]=t);try{localStorage.setItem('sb-cs-push',JSON.stringify(sent))}catch(e){}
+  fresh.forEach(x=>sent[x.c.id+'_'+x.d]=t);try{sessionStorage.setItem('sb-cs-push',JSON.stringify(sent))}catch(e){}
   try{const n=new Notification('상담 알림 '+fresh.length+'건',{body:fresh.map(x=>x.d+'일 전 · '+md(x.c.date)+' '+(x.c.time||'')+' '+x.c.name).join('\n'),tag:'sb-cs'});n.onclick=()=>{window.focus();n.close()}}catch(e){}
 }
 function csAlertClick(e){
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a==='perm'){try{Notification.requestPermission().then(()=>{S.csKey='';csAlertTick()})}catch(x){}return}
   const li=b.closest('li');if(!li)return;const id=li.dataset.id,c=(D.consults||[]).find(x=>x.id===id);if(!c)return;
+  if(b.dataset.a==='cls'){const o=csClosed();o[id+'_'+b.dataset.d]=1;try{sessionStorage.setItem('sb-cs-closed',JSON.stringify(o))}catch(x){}S.csKey='';csAlertTick();return}
   const msg='이 상담의 알림을 종료했습니다';
   const obj={...c,ntEnd:true};
   Promise.resolve(save([{col:'consults',id,obj}],msg)).then(()=>{S.csKey='';csAlertTick()})}
@@ -1802,7 +1804,7 @@ function enter(u){
 }
 $('#backBtn').addEventListener('click',e=>{if(S.role==='screen'){e.stopImmediatePropagation();doOut()}},true);
 async function doOut(){started=false;try{await Store.signOut()}catch(e){}renderAll();gateShow('로그아웃했습니다')}
-$('#outBtn').onclick=doOut;
+$('#outBtn').onclick=()=>{try{sessionStorage.removeItem('sb-cs-push');sessionStorage.removeItem('sb-cs-closed')}catch(e){}doOut()};
 Store.onKicked=()=>{started=false;gateShow('로그인이 끝났거나 명단에서 빠졌습니다. 다시 로그인해 주세요')};
 let offEl=null;Store.onStatus=ok=>{if(ok){offEl&&offEl.remove();offEl=null;return}
   if(!offEl){offEl=document.createElement('div');offEl.className='sync-off';offEl.textContent='구글 시트에 연결이 잠시 끊겼습니다 · 자동으로 다시 시도합니다';document.body.appendChild(offEl)}};
