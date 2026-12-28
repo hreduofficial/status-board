@@ -422,6 +422,7 @@ body.pv .b-tools{display:none}
 .fu-it .r{font-family:var(--f-en);font-weight:700;color:var(--muted);text-align:right}
 .fu-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:calc(2.6vh*var(--zb,1));font-weight:700}
 @keyframes fuup{to{transform:translateY(-50%)}}
+.fu-run.still{animation:none;transform:none}
 #mkList.rolling{overflow:hidden;position:relative;mask-image:linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent)}
 #mkList .roll{animation:fuup linear infinite}
 #mkList .roll>div{display:flex;flex-direction:column}
@@ -1859,11 +1860,14 @@ function render(){
   {const t0=B.today(),up=(Store.data.pubMakeups||[]).filter(x=>!x.done&&!x.canceled&&x.date>t0&&String(x.date).slice(0,7)===t0.slice(0,7)).sort((x,y)=>(x.date+(x.time||'99:99')).localeCompare(y.date+(y.time||'99:99'))).slice(0,40);
     const fk=t0+'|'+up.map(x=>[x.id,x.date,x.time,x.name,x.room].join('/')).join(','),fr=q('#fuRun');
     q('#fuCnt').textContent=up.length?up.length+'명':'';q('#fuEmpty').hidden=!!up.length;
-    if(fr.dataset.k!==fk){fr.dataset.k=fk;
+    const fvp=fr.parentElement,fh=fvp.clientHeight;
+    if(fr.dataset.k!==fk+'|'+fh){fr.dataset.k=fk+'|'+fh;fr.classList.remove('still');
       if(!up.length)fr.innerHTML='';
       else{const base=up.map(x=>`<div class="fu-it"><i>${B.esc(B.md(x.date))}</i><span class="t">${x.time?B.esc(x.time):'미정'}</span><b>${B.esc(x.name)}${x.en?`<em>${B.esc(x.en)}</em>`:''}</b><span class="r">${B.esc(x.teacher||'-')}</span></div>`).join('');
-        const rep=Math.max(1,Math.ceil(8/up.length)),one=base.repeat(rep);
-        fr.innerHTML=`<div>${one}</div><div aria-hidden="true">${one}</div>`;fr.style.animationDuration=Math.max(16,up.length*rep*3)+'s'}}}
+        fr.innerHTML=base;
+        if(fh>0&&fr.scrollHeight<=fh){fr.classList.add('still')}  /* 영역 안에 다 들어오면 롤링하지 않음 */
+        else{const rep=Math.max(1,Math.ceil(8/up.length)),one=base.repeat(rep);
+          fr.innerHTML=`<div>${one}</div><div aria-hidden="true">${one}</div>`;fr.style.animationDuration=Math.max(16,up.length*rep*3)+'s'}}}}
   const cm=new Date().getMonth()+1,bd=(Store.data.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
   const bdb=q('#bdbox');bdb.hidden=!bd.length;
   const scr=Store.user&&Store.user.role==='screen',isDn=x=>scr?!!x.rkd:(Store.data.rkd||[]).some(r=>r.month===new Date().getFullYear()+'-'+String(cm).padStart(2,'0')&&r.name===x.name&&(r.done===true||r.done==='true'));
