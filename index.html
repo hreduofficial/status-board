@@ -447,6 +447,11 @@ body.split.ro-mk [data-pane=mk]>.col:first-child{display:none}
 .csc li{display:block!important}.csc li .acts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.csc li .lt{margin-bottom:2px}
 #cFilter{display:none}
 @media (max-width:920px){.cs3{grid-template-columns:minmax(0,1fr)}}
+
+.ptctl{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}.ptctl input{flex:1 1 150px;min-width:0;padding:6px 10px;font-size:13px}
+.ptctl button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--green)}.ptctl button.rdel{color:#C2413A}
+body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{display:none!important}
+#ptList .pdel{margin-left:6px}
 </style>
 </head>
 <body>
@@ -747,6 +752,14 @@ body.split.ro-mk [data-pane=mk]>.col:first-child{display:none}
     <ul class="list" id="rkList"></ul>
     <p class="hint" style="margin:10px 0 0">지급 전에는 모두 '예정'이며, 송출 화면에는 '축하해요! 링키달러 선물받기!'가 나옵니다. 완료를 누르면 '감사해요! 링키달러 받았어요!'로 바뀝니다. 다음 달에는 새 생월자 명단으로 자동으로 다시 시작합니다.</p>
   </section></div>
+  <div class="col" id="rkRight"><section class="card" id="ptCard">
+    <h2>시상 항목 <small class="hint">생월자 외에 링키고시상 등 항목을 자유롭게 만들어 등록합니다 (송출 화면에는 나가지 않고 기록만 합니다)</small></h2>
+    <div class="picks" id="ptTabs"></div>
+    <div class="ptctl" id="ptCtl"><input id="ptName" maxlength="20" placeholder="시상 항목 이름 (예: 링키고시상)"><button type="button" data-a="add">추가하기</button><button type="button" data-a="ren">이름 바꾸기</button><button type="button" data-a="del" class="rdel">삭제하기</button></div>
+    <h3 id="ptTitle" style="margin:14px 0 6px;font-size:16px"></h3>
+    <ul class="list" id="ptList"></ul>
+    <div class="row" id="ptAddRow" style="margin-top:10px;gap:8px"><select id="ptStu" style="flex:1"></select><button type="button" class="btn primary" id="ptAdd">수상자 추가</button></div>
+  </section></div>
 </main>
 
 <!-- 설정 -->
@@ -754,6 +767,7 @@ body.split.ro-mk [data-pane=mk]>.col:first-child{display:none}
   <div class="col"><section class="card">
     <h2>화면 설정</h2>
     <div class="fields">
+      <label class="f full">포인트 명칭 (포인트 화면·지급 현황에 표시, 기본 RKD)<input id="sPt" maxlength="12" placeholder="RKD"></label>
       <label class="f full">학원명 (화면 맨 위에 표시)<input id="sAcademy" maxlength="40" placeholder="예) OO어학원"></label>
       <div class="f full">로고 이미지 (흰색·투명 배경 PNG를 권장합니다 · 위쪽이 초록색 바탕입니다)<br><b>최적 크기: 가로 480 × 세로 160px (3:1 가로로 긴 모양)</b> · 이보다 크면 자동으로 줄어듭니다
         <div class="row"><input type="file" id="sLogoFile" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn sm" id="sLogoClear">로고 지우기</button></div>
@@ -1692,8 +1706,8 @@ $('#sLogoFile').onchange=function(){const f=this.files[0];this.value='';if(!f)re
     S.logo=d;S.setTouched=true;logoPrev()};
   im.onerror=()=>{URL.revokeObjectURL(u);toast('이미지를 읽지 못했습니다')};im.src=u};
 $('#sLogoClear').onclick=()=>{S.logo='';S.setTouched=true;logoPrev()};
-$('#sAcademy').addEventListener('input',()=>S.setTouched=true);
-function fillSet(){const s=B.settings();$('#sAcademy').value=s.academyName||'';S.logo=LOGO_OK.test(s.logo||'')?S.logo:'';logoPrev();$('#sTicker').value=s.ticker;setTimeout(tkRender,0);$('#sPer').value=String(s.perPage);$('#sNPer').value=String(s.noticePer);$('#sSec').value=String(s.pageSec);$('#sDur').value=String(s.defaultDur);$('#sZ').value=String(s.textScale||1.6)}
+$('#sAcademy').addEventListener('input',()=>S.setTouched=true);$('#sPt').addEventListener('input',()=>S.setTouched=true);
+function fillSet(){const s=B.settings();$('#sAcademy').value=s.academyName||'';$('#sPt').value=s.pointName||'';S.logo=LOGO_OK.test(s.logo||'')?S.logo:'';logoPrev();$('#sTicker').value=s.ticker;setTimeout(tkRender,0);$('#sPer').value=String(s.perPage);$('#sNPer').value=String(s.noticePer);$('#sSec').value=String(s.pageSec);$('#sDur').value=String(s.defaultDur);$('#sZ').value=String(s.textScale||1.6)}
 const TK_PRESETS=['이번 달 [News Letter]를 확인해요','[Make-up Class]는 시작 5분 전까지 도착해서 준비해요','[생월자]는 선생님에게 [RKD]를 받아요','어학원 내 휴대폰 사용 시 패널티 100$(RKD)링키달러가 발생해요'];
 const tkSplit=v=>String(v||'').split(/\s*·\s*/).map(x=>x.trim()).filter(Boolean);
 const TK_MAX=5,tkGet=()=>tkSplit($('#sTicker').value);
@@ -1712,7 +1726,7 @@ $('#tkList').addEventListener('click',e=>{const b=e.target.closest('button[data-
   if(cur.includes(t))tkSet(cur.filter(x=>x!==t));else tkAddText(t)});
 $('#sTicker').addEventListener('input',tkRender);
 $('#sSave').onclick=()=>{if(!S.master)return toast('화면 설정은 마스터 계정만 바꿀 수 있습니다');
-  save([{col:'settings',id:'display',obj:{academyName:$('#sAcademy').value.trim().slice(0,40),logo:LOGO_OK.test(S.logo||'')?S.logo:'',ticker:$('#sTicker').value.trim(),perPage:+$('#sPer').value,noticePer:+$('#sNPer').value,pageSec:+$('#sSec').value,defaultDur:+$('#sDur').value,textScale:+$('#sZ').value||1.6,...(typeof B.settings().rooms==='string'?{rooms:B.settings().rooms}:{}),...(typeof B.settings().buses==='string'?{buses:B.settings().buses}:{}),...(typeof B.settings().ctypes==='string'?{ctypes:B.settings().ctypes}:{})}}],'설정을 저장했습니다 · 송출 화면에 바로 반영됩니다')};
+  save([{col:'settings',id:'display',obj:{academyName:$('#sAcademy').value.trim().slice(0,40),pointName:$('#sPt').value.trim().slice(0,12),logo:LOGO_OK.test(S.logo||'')?S.logo:'',ticker:$('#sTicker').value.trim(),perPage:+$('#sPer').value,noticePer:+$('#sNPer').value,pageSec:+$('#sSec').value,defaultDur:+$('#sDur').value,textScale:+$('#sZ').value||1.6,...(typeof B.settings().rooms==='string'?{rooms:B.settings().rooms}:{}),...(typeof B.settings().buses==='string'?{buses:B.settings().buses}:{}),...(typeof B.settings().ctypes==='string'?{ctypes:B.settings().ctypes}:{}),...(typeof B.settings().ptitems==='string'?{ptitems:B.settings().ptitems}:{})}}],'설정을 저장했습니다 · 송출 화면에 바로 반영됩니다')};
 $('#cleanBtn').onclick=function(){if(!S.master)return toast('마스터 계정만 정리할 수 있습니다');
   const cut=ymd(addDays(new Date(),-31)),t=today(),ops=[];
   (D.attendance||[]).filter(a=>a.date<cut).forEach(a=>ops.push({col:'attendance',id:a.id,del:true}));
@@ -1733,15 +1747,16 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';
     save(ops,ops.length+'건을 불러왔습니다')}catch(err){toast('이 파일은 불러올 수 없습니다')}};
 
 const rkMonth=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-const rkIsDone=name=>(D.rkd||[]).some(r=>r.month===rkMonth()&&r.name===name&&(r.done===true||r.done==='true'));
+const rkIsDone=name=>(D.rkd||[]).some(r=>r.kind!=='pt'&&r.month===rkMonth()&&r.name===name&&(r.done===true||r.done==='true'));
+const ptName=()=>String((B.settings()||{}).pointName||'').trim()||'RKD';
 function renderRk(){const cm=new Date().getMonth()+1,a=(D.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
-  const dn=a.filter(x=>rkIsDone(x.name)).length;$('#rkTitle').textContent=`${cm}월 생월자 RKD지급 · 완료 ${dn}/${a.length}명`;
+  const dn=a.filter(x=>rkIsDone(x.name)).length;$('#rkTitle').textContent=`${cm}월 생월자 ${ptName()}지급 · 완료 ${dn}/${a.length}명`;
   $('#rkList').innerHTML=a.length?a.map(x=>{const d=rkIsDone(x.name);return `<li data-name="${esc(x.name)}"><div class="lt">${cm}/${x.day?+x.day:'-'}</div>
     <div class="lm"><b>${esc(x.name)}</b>${x.en?`<span class="en">${esc(x.en)}</span>`:''}${x.grade?` <span class="pill wait">${esc(x.grade)}</span>`:''}</div>
     <div class="acts"><span class="seg"><button type="button" data-act="rk0" class="${d?'':'on'}">예정</button><button type="button" data-act="rk1" class="${d?'on':''}">완료</button></span></div></li>`}).join(''):`<li class="empty" style="display:block">${cm}월 생월자가 없습니다</li>`}
 $('#rkList').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const name=b.closest('li').dataset.name,m=rkMonth(),done=b.dataset.act==='rk1';
   if(!['admin','manager'].includes(S.role))return toast('원장님·팀장님 계정만 바꿀 수 있습니다');
-  if(rkIsDone(name)===done)return;save([{col:'rkd',id:m+'_'+name,obj:{name,month:m,done,doneAt:done?today():''}}],done?name+' RKD 지급 완료':name+' 지급 예정으로 되돌렸습니다')});
+  if(rkIsDone(name)===done)return;save([{col:'rkd',id:m+'_'+name,obj:{name,month:m,done,doneAt:done?today():''}}],done?name+' '+ptName()+' 지급 완료':name+' 지급 예정으로 되돌렸습니다')});
 setInterval(()=>{try{renderTeach()}catch(e){}},15000);
 /* ---------- 학생별 주간·월간 메모 ---------- */
 function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+pad(w)}
@@ -1782,13 +1797,48 @@ $('#smSave').onclick=()=>{const n=$('#smStu').value,k=smKey();if(!n)return toast
   const dy=smDayV(),id=smId(n,dy),old=(D.smemo||[]).find(x=>x.id===id),text=$('#smText').value.trim();if(S.smP==='week'&&!dy)return toast('상담일을 선택해 주세요');
   if(!text){if(old)return save([{col:'smemo',id,del:true}],'메모를 지웠습니다');return toast('메모 내용을 입력해 주세요')}
   save([{col:'smemo',id,obj:{name:n,period:S.smP,key:k,day:dy,text,who:($('#who').textContent||'').replace(/\s*님$/,''),tid:S.uid||'',at:Date.now()}}],n+' 상담 저장')};
+/* ---------- 시상 항목 (생월자 외 자유 항목: 링키고시상 등) — 포인트 탭에 pt 행으로 저장 ---------- */
+const ptItems=()=>{const r=B.settings().ptitems;return typeof r==='string'?r.split('|').map(x=>x.trim()).filter(Boolean):[]};
+const ptRows=it=>(D.rkd||[]).filter(r=>r.kind==='pt'&&r.item===it&&r.ym===rkMonth());
+const ptId=(it,n)=>'pt_'+rkMonth()+'_'+it+'_'+n;
+const ptSave=(list,msg,extra)=>{const cur=(Store.data.settings||[]).find(x=>x.id==='display')||{};return save([{col:'settings',id:'display',obj:{...cur,ptitems:list.join('|')}},...(extra||[])],msg)};
+function renderPt(){
+  if(!$('#ptTabs'))return;const items=ptItems();if(!items.includes(S.ptSel))S.ptSel=items[0]||'';
+  $('#ptTabs').innerHTML=items.length?items.map(x=>`<button type="button" data-it="${esc(x)}" class="${x===S.ptSel?'on':''}">${esc(x)}</button>`).join(''):'<span class="hint">아직 시상 항목이 없습니다. 아래에 이름을 적고 추가해 주세요 (예: 링키고시상, 모사팝시상)</span>';
+  const it=S.ptSel,cm=new Date().getMonth()+1,rows=it?ptRows(it).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko')):[],dn=rows.filter(r=>r.done===true||r.done==='true').length;
+  $('#ptTitle').textContent=it?`${cm}월 ${it} 지급 · 완료 ${dn}/${rows.length}명`:'';
+  $('#ptList').innerHTML=it?(rows.length?rows.map(r=>{const d=r.done===true||r.done==='true';return `<li data-id="${esc(r.id)}"><div class="lm"><b>${esc(r.name)}</b>${r.en?`<span class="en">${esc(r.en)}</span>`:''}</div><div class="acts"><span class="seg"><button type="button" data-act="p0" class="${d?'':'on'}">예정</button><button type="button" data-act="p1" class="${d?'on':''}">완료</button></span><button type="button" class="btn sm danger pdel" data-act="pdel">삭제</button></div></li>`}).join(''):'<li class="empty" style="display:block">이번 달 수상자가 없습니다</li>'):'';
+  const have=new Set(rows.map(r=>r.name)),en={};(D.members||[]).forEach(m=>{if(m.en&&!en[m.name])en[m.name]=m.en});
+  const names=[...new Set((D.members||[]).map(m=>m.name))].filter(n=>!have.has(n)).sort((a,b)=>a.localeCompare(b,'ko'));
+  const h='<option value="">재원생 선택</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}${en[n]?' · '+esc(en[n]):''}</option>`).join('');
+  if($('#ptStu').dataset.h!==h){$('#ptStu').innerHTML=h;$('#ptStu').dataset.h=h}
+  $('#ptAddRow').style.display=it?'':'none';
+}
+const ptCanEdit=()=>['admin','manager'].includes(S.role)||(toast('원장님·팀장님 계정만 바꿀 수 있습니다'),false);
+$('#ptTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-it]');if(!b)return;S.ptSel=b.dataset.it;renderPt()});
+$('#ptCtl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!['admin'].includes(S.role))return toast('원장님·마스터 계정만 항목을 바꿀 수 있습니다');
+  const inp=$('#ptName'),n=inp.value.trim().replace(/\|/g,''),list=ptItems();
+  if(b.dataset.a==='add'){if(!n)return toast('추가할 시상 항목 이름을 입력해 주세요');if(n==='생월자'||list.some(x=>x.toLowerCase()===n.toLowerCase()))return toast('이미 있는 항목입니다');if(list.length>=20)return toast('20개까지 만들 수 있습니다');
+    list.push(n);inp.value='';S.ptSel=n;ptSave(list,`'${n}' 시상 항목을 만들었습니다`)}
+  else if(b.dataset.a==='ren'){const cur=S.ptSel;if(!cur)return toast('이름을 바꿀 항목을 먼저 눌러 선택해 주세요');if(!n)return toast('새 이름을 입력해 주세요');
+    if(n==='생월자'||list.some(x=>x!==cur&&x.toLowerCase()===n.toLowerCase()))return toast('이미 있는 항목입니다');
+    const ops=[];(D.rkd||[]).filter(r=>r.kind==='pt'&&r.item===cur).forEach(r=>{const nid='pt_'+r.ym+'_'+n+'_'+r.name;ops.push({col:'rkd',id:r.id,del:true},{col:'rkd',id:nid,obj:{...r,id:nid,item:n}})});
+    inp.value='';S.ptSel=n;ptSave(list.map(x=>x===cur?n:x),`'${cur}' → '${n}'(으)로 바꿨습니다`,ops)}
+  else{const cur=S.ptSel;if(!cur)return toast('삭제할 항목을 먼저 눌러 선택해 주세요');if(!confirm(`'${cur}' 시상 항목을 목록에서 삭제할까요?\n(이미 등록된 지급 기록은 시트에 그대로 남습니다)`))return;
+    S.ptSel='';ptSave(list.filter(x=>x!==cur),`'${cur}' 시상 항목을 삭제했습니다`)}});
+$('#ptAdd').onclick=()=>{if(!ptCanEdit())return;const n=$('#ptStu').value,it=S.ptSel;if(!it)return toast('시상 항목을 먼저 선택해 주세요');if(!n)return toast('재원생을 선택해 주세요');
+  const m=(D.members||[]).find(x=>x.name===n)||{},id=ptId(it,n);save([{col:'rkd',id,obj:{kind:'pt',item:it,ym:rkMonth(),name:n,en:m.en||'',done:false,doneAt:''}}],`${n} · ${it} 수상자로 등록했습니다`)};
+$('#ptList').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;if(!ptCanEdit())return;const id=b.closest('li').dataset.id,r=(D.rkd||[]).find(x=>x.id===id);if(!r)return;
+  if(b.dataset.act==='pdel')return save([{col:'rkd',id,del:true}],`${r.name} 수상자에서 뺐습니다`);
+  const done=b.dataset.act==='p1';if((r.done===true||r.done==='true')===done)return;
+  save([{col:'rkd',id,obj:{...r,done,doneAt:done?today():''}}],done?`${r.name} 지급 완료`:`${r.name} 지급 예정으로 되돌렸습니다`)});
 /* 상담 화면을 열 때: 상담 날짜 = 오늘, 학생별 메모의 상담월·주간·일 = 오늘이 속한 곳 (한국 시간 기준 · 브라우저 시계) */
 function csOpenToday(){
   if(!S.cEdit&&!S.cSel&&$('#cDate'))$('#cDate').value=today();
   if($('#smWM')&&S.smP==='week'){const t=new Date(),th=new Date(t);th.setDate(t.getDate()-((t.getDay()+6)%7)+3);
     $('#smWM').value=th.getFullYear()+'-'+String(th.getMonth()+1).padStart(2,'0');smFillWeeks(isoWeek(t));$('#smDay').value='';$('#smDay').dataset.h='';smFillDays();smLoad()}
 }
-function renderAll(){renderSm();renderRk();renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
+function renderAll(){renderSm();renderRk();renderPt();renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
   $('#teachers').innerHTML=[...new Set([...(D.attendance||[]),...D.makeups,...D.requests].map(x=>x.teacher).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}
 const ACL_ROLES=[['admin','원장님'],['manager','팀장님'],['staff','교육팀'],['support','지원팀']],ACL_ITEMS=[['nt','공지'],['att','출석'],['mk','보강'],['vh','차량'],['bk','교재'],['cs','상담'],['rk','포인트']];
 function renderAclTable(){
