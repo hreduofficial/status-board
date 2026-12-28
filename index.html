@@ -142,11 +142,11 @@ body.ro-vh #rdForm,body.ro-vh .rdm{display:none!important}body.ro-vh [data-pane=
 /* 운행 기록·탑승 버튼·실시간 대시보드 */
 .tripBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.tripBar .tb{border:2px solid #CFE0DA;background:#fff;border-radius:12px;padding:.55em 1.1em;font-weight:800;font-size:15px;cursor:pointer;color:#12705F}.tripBar .tb:disabled{opacity:.4;cursor:default}
 .tripBar .tb[data-st=대기].on{background:#FFC83D;border-color:#FFC83D;color:#4A3500}.tripBar .tb[data-st=운행중].on{background:#1B7A45;border-color:#1B7A45;color:#fff}.tripBar .tb[data-st=종료].on{background:#6B7B77;border-color:#6B7B77;color:#fff}
-.tripBar .tinfo{font-size:13px;color:#5A6B66;font-weight:700}
+.tripBar .tinfo{font-size:13px;color:#5A6B66;font-weight:700}.tripBar .tnote{flex-basis:100%;font-size:13px;color:#6B7B77;font-weight:700}
 .rdb{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}.rdb button{border:2px solid #CFE0DA;background:#fff;border-radius:10px;padding:.35em .8em;font-weight:800;font-size:14px;cursor:pointer;color:#5A6B66}
 .rdb button[data-bs=탑승].on{background:#1B7A45;border-color:#1B7A45;color:#fff}.rdb button[data-bs=미탑승].on{background:#C2413A;border-color:#C2413A;color:#fff}.rdb small{font-size:11px;color:#6B7B77}
 body.ro-vh [data-pane=vh][data-mode=ride]{grid-template-columns:minmax(0,1fr)!important}body.ro-vh [data-pane=vh][data-mode=ride] .vride>.col{max-width:1000px;width:100%;margin:0 auto}
-body.ro-vh #rdList .rdr{padding:14px 0;align-items:center}body.ro-vh #rdList .lt{font-size:24px;min-width:96px}body.ro-vh #rdList .lm,body.ro-vh #rdList .rdn{font-size:24px}body.ro-vh #rdList .lm .en,body.ro-vh #rdList .lm .meta{font-size:16px}body.ro-vh #rdList .rdbus h3{font-size:26px}body.ro-vh #rdList .rdk{font-size:18px}body.ro-vh .rdb button{font-size:20px;padding:.45em 1em}body.ro-vh .tripBar .tb{font-size:20px}body.ro-vh .tripBar .tinfo{font-size:16px}body.ro-vh .rdDate,body.ro-vh .rdBusSel{font-size:18px}
+body.ro-vh #rdList .rdr{padding:14px 0;align-items:center}body.ro-vh #rdList .lt{font-size:24px;min-width:96px}body.ro-vh #rdList .lm,body.ro-vh #rdList .rdn{font-size:24px}body.ro-vh #rdList .lm .en,body.ro-vh #rdList .lm .meta{font-size:16px}body.ro-vh #rdList .rdbus h3{font-size:26px}body.ro-vh #rdList .rdk{font-size:18px}body.ro-vh .rdb button{font-size:20px;padding:.45em 1em}body.ro-vh .tripBar .tb{font-size:20px}body.ro-vh .tripBar .tinfo{font-size:16px}body.ro-vh .tripBar .tnote{font-size:16px}body.ro-vh .rdDate,body.ro-vh .rdBusSel{font-size:18px}
 .vdash .vdb{border-top:2px solid #E1ECE8;padding:10px 0}.vdash .vdb h3{margin:0 0 4px;color:#12705F;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vdash .st{font-size:12px;font-weight:800;border-radius:999px;padding:.15em .7em}
 .vdash .st.w{background:#FFF1D6;color:#9A6200}.vdash .st.g{background:#E6F4EC;color:#1B7A45}.vdash .st.e{background:#E7ECEA;color:#5A6B66}.vdash .st.n{background:#F1F4F3;color:#8A9A95}
 .vdash .cnt{font-weight:800;font-size:14px;margin:2px 0}.vdash .cnt b.ok{color:#1B7A45}.vdash .cnt b.no{color:#C2413A}.vdash .cnt b.un{color:#6B7B77}
@@ -1412,7 +1412,11 @@ $('#rdDate').addEventListener('change',renderRd);$('#rdBusSel').addEventListener
 const tripId=(d,b)=>'tp_'+d+'_'+b,brdId=(d,id)=>'bd_'+d+'_'+id;
 const nowT=()=>{const n=new Date();return [n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')};
 const TRIP_F={'대기':['waitAt','운행대기'],'운행중':['startAt','운행시작'],'종료':['endAt','운행종료']};
-const tripRow=(d,b)=>(D.trips||[]).find(x=>x.id===tripId(d,b));
+/* 누를 때마다 시트 '차량_운행기록'에 한 줄씩 쌓고, 화면은 그날 그 호차의 가장 마지막 기록으로 상태를 보여 줌 */
+function tripRow(d,b){const ev=[];(D.trips||[]).filter(x=>x.date===d&&x.bus===b).forEach(r=>{
+    if(r.at)ev.push({st:r.state,at:String(r.at),k:String(r.at)+'|'+r.id});
+    else[['대기','waitAt'],['운행중','startAt'],['종료','endAt']].forEach(([st,f])=>{if(r[f])ev.push({st,at:String(r[f]),k:String(r[f])+'|'+r.id})})});
+  if(!ev.length)return null;ev.sort((a,c)=>a.k<c.k?-1:1);const o={state:ev[ev.length-1].st};ev.forEach(e=>{o[TRIP_F[e.st][0]]=e.at});return o}
 const brdRow=(d,id)=>(D.boards||[]).find(x=>x.id===brdId(d,id));
 const tHM=t=>String(t||'').slice(0,5);
 function rdBtns(r,date){if(LV('vh')<1||date!==today())return '';const k=(r.kind||'승차')==='하차'?['하차','미하차']:['탑승','미탑승'],b=brdRow(date,r.id),st=b&&b.state;
@@ -1420,11 +1424,11 @@ function rdBtns(r,date){if(LV('vh')<1||date!==today())return '';const k=(r.kind|
 function boardSet(r,state){const date=today(),old=brdRow(date,r.id)||{};if(old.state===state)return;
   save([{col:'boards',id:brdId(date,r.id),obj:{...old,date,rideId:r.id,name:r.name,bus:r.bus,kind:r.kind||'승차',state,at:nowT()}}],r.name+' '+state+(r.kind==='하차'?(state==='탑승'?' (하차 확인)':' (미하차)'):''))}
 function tripSet(st){const bus=$('#rdBusSel').value,date=$('#rdDate').value||today();if(!bus)return toast('호차를 먼저 선택해 주세요');if(date!==today())return toast('오늘 날짜만 기록할 수 있습니다');
-  const old=tripRow(date,bus)||{},f=TRIP_F[st];save([{col:'trips',id:tripId(date,bus),obj:{...old,date,bus,state:st,[f[0]]:nowT()}}],bus+' '+f[1]+' 기록')}
+  const f=TRIP_F[st];save([{col:'trips',id:'tl_'+date+'_'+bus+'_'+Date.now(),obj:{date,bus,state:st,at:nowT()}}],bus+' '+f[1]+' 기록을 저장했습니다')}
 function renderTrip(){const bar=$('#tripBar');if(!bar)return;const bus=$('#rdBusSel').value,date=$('#rdDate').value||today(),t=bus?tripRow(date,bus):null,dis=!bus||date!==today()||LV('vh')<1;
   const h=['대기','운행중','종료'].map(st=>`<button type="button" class="tb ${t&&t.state===st?'on':''}" data-st="${st}" ${dis?'disabled':''}>${TRIP_F[st][1]}</button>`).join('')
    +`<span class="tinfo">${!bus?'호차를 고르면 운행 시작·대기·종료를 기록할 수 있습니다':date!==today()?'오늘 날짜만 기록할 수 있습니다':t?[t.waitAt&&'대기 '+tHM(t.waitAt),t.startAt&&'시작 '+tHM(t.startAt),t.endAt&&'종료 '+tHM(t.endAt)].filter(Boolean).join(' · '):'아직 기록 없음'}</span>`;
-  if(bar.dataset.h!==h){bar.innerHTML=h;bar.dataset.h=h}}
+  if(bar.dataset.h!==h){bar.innerHTML=h+'<div class="tnote">버튼을 누를 때마다 기록이 저장됩니다.</div>';bar.dataset.h=h}}
 $('#tripBar').addEventListener('click',e=>{const b=e.target.closest('button[data-st]');if(b&&!b.disabled)tripSet(b.dataset.st)});
 function renderDash(){const el=$('#vDash');if(!el)return;if(LV('vh')<2){el.hidden=true;return}el.hidden=false;
   const date=today(),all=(D.rides||[]).filter(r=>rdActive(r,date)),buses=[...new Set([...busList(),...all.map(r=>r.bus)])].filter(b=>all.some(r=>r.bus===b));
