@@ -745,6 +745,7 @@ body.pv .b-tools{display:none}
   <div class="col"><section class="card">
     <h2>화면 설정</h2>
     <div class="fields">
+      <label class="f full">포인트 명칭 (포인트 화면·지급 현황에 표시, 기본 RKD)<input id="sPt" maxlength="12" placeholder="RKD"></label>
       <label class="f full">학원명 (화면 맨 위에 표시)<input id="sAcademy" maxlength="40" placeholder="예) OO어학원"></label>
       <div class="f full">로고 이미지 (흰색·투명 배경 PNG를 권장합니다 · 위쪽이 초록색 바탕입니다)<br><b>최적 크기: 가로 480 × 세로 160px (3:1 가로로 긴 모양)</b> · 이보다 크면 자동으로 줄어듭니다
         <div class="row"><input type="file" id="sLogoFile" accept="image/png,image/jpeg,image/webp"><button type="button" class="btn sm" id="sLogoClear">로고 지우기</button></div>
@@ -1674,8 +1675,8 @@ $('#sLogoFile').onchange=function(){const f=this.files[0];this.value='';if(!f)re
     S.logo=d;S.setTouched=true;logoPrev()};
   im.onerror=()=>{URL.revokeObjectURL(u);toast('이미지를 읽지 못했습니다')};im.src=u};
 $('#sLogoClear').onclick=()=>{S.logo='';S.setTouched=true;logoPrev()};
-$('#sAcademy').addEventListener('input',()=>S.setTouched=true);
-function fillSet(){const s=B.settings();$('#sAcademy').value=s.academyName||'';S.logo=LOGO_OK.test(s.logo||'')?S.logo:'';logoPrev();$('#sTicker').value=s.ticker;setTimeout(tkRender,0);$('#sPer').value=String(s.perPage);$('#sNPer').value=String(s.noticePer);$('#sSec').value=String(s.pageSec);$('#sDur').value=String(s.defaultDur);$('#sZ').value=String(s.textScale||1.6)}
+$('#sAcademy').addEventListener('input',()=>S.setTouched=true);$('#sPt').addEventListener('input',()=>S.setTouched=true);
+function fillSet(){const s=B.settings();$('#sAcademy').value=s.academyName||'';$('#sPt').value=s.pointName||'';S.logo=LOGO_OK.test(s.logo||'')?S.logo:'';logoPrev();$('#sTicker').value=s.ticker;setTimeout(tkRender,0);$('#sPer').value=String(s.perPage);$('#sNPer').value=String(s.noticePer);$('#sSec').value=String(s.pageSec);$('#sDur').value=String(s.defaultDur);$('#sZ').value=String(s.textScale||1.6)}
 const TK_PRESETS=['이번 달 [News Letter]를 확인해요','[Make-up Class]는 시작 5분 전까지 도착해서 준비해요','[생월자]는 선생님에게 [RKD]를 받아요','어학원 내 휴대폰 사용 시 패널티 100$(RKD)링키달러가 발생해요'];
 const tkSplit=v=>String(v||'').split(/\s*·\s*/).map(x=>x.trim()).filter(Boolean);
 const TK_MAX=5,tkGet=()=>tkSplit($('#sTicker').value);
@@ -1694,7 +1695,7 @@ $('#tkList').addEventListener('click',e=>{const b=e.target.closest('button[data-
   if(cur.includes(t))tkSet(cur.filter(x=>x!==t));else tkAddText(t)});
 $('#sTicker').addEventListener('input',tkRender);
 $('#sSave').onclick=()=>{if(!S.master)return toast('화면 설정은 마스터 계정만 바꿀 수 있습니다');
-  save([{col:'settings',id:'display',obj:{academyName:$('#sAcademy').value.trim().slice(0,40),logo:LOGO_OK.test(S.logo||'')?S.logo:'',ticker:$('#sTicker').value.trim(),perPage:+$('#sPer').value,noticePer:+$('#sNPer').value,pageSec:+$('#sSec').value,defaultDur:+$('#sDur').value,textScale:+$('#sZ').value||1.6,...(typeof B.settings().rooms==='string'?{rooms:B.settings().rooms}:{}),...(typeof B.settings().buses==='string'?{buses:B.settings().buses}:{}),...(typeof B.settings().ctypes==='string'?{ctypes:B.settings().ctypes}:{})}}],'설정을 저장했습니다 · 송출 화면에 바로 반영됩니다')};
+  save([{col:'settings',id:'display',obj:{academyName:$('#sAcademy').value.trim().slice(0,40),pointName:$('#sPt').value.trim().slice(0,12),logo:LOGO_OK.test(S.logo||'')?S.logo:'',ticker:$('#sTicker').value.trim(),perPage:+$('#sPer').value,noticePer:+$('#sNPer').value,pageSec:+$('#sSec').value,defaultDur:+$('#sDur').value,textScale:+$('#sZ').value||1.6,...(typeof B.settings().rooms==='string'?{rooms:B.settings().rooms}:{}),...(typeof B.settings().buses==='string'?{buses:B.settings().buses}:{}),...(typeof B.settings().ctypes==='string'?{ctypes:B.settings().ctypes}:{})}}],'설정을 저장했습니다 · 송출 화면에 바로 반영됩니다')};
 $('#cleanBtn').onclick=function(){if(!S.master)return toast('마스터 계정만 정리할 수 있습니다');
   const cut=ymd(addDays(new Date(),-31)),t=today(),ops=[];
   (D.attendance||[]).filter(a=>a.date<cut).forEach(a=>ops.push({col:'attendance',id:a.id,del:true}));
@@ -1716,14 +1717,15 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';
 
 const rkMonth=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const rkIsDone=name=>(D.rkd||[]).some(r=>r.month===rkMonth()&&r.name===name&&(r.done===true||r.done==='true'));
+const ptName=()=>String((B.settings()||{}).pointName||'').trim()||'RKD';
 function renderRk(){const cm=new Date().getMonth()+1,a=(D.birthdays||[]).filter(x=>+x.month===cm).sort((x,y)=>((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
-  const dn=a.filter(x=>rkIsDone(x.name)).length;$('#rkTitle').textContent=`${cm}월 생월자 RKD지급 · 완료 ${dn}/${a.length}명`;
+  const dn=a.filter(x=>rkIsDone(x.name)).length;$('#rkTitle').textContent=`${cm}월 생월자 ${ptName()}지급 · 완료 ${dn}/${a.length}명`;
   $('#rkList').innerHTML=a.length?a.map(x=>{const d=rkIsDone(x.name);return `<li data-name="${esc(x.name)}"><div class="lt">${cm}/${x.day?+x.day:'-'}</div>
     <div class="lm"><b>${esc(x.name)}</b>${x.en?`<span class="en">${esc(x.en)}</span>`:''}${x.grade?` <span class="pill wait">${esc(x.grade)}</span>`:''}</div>
     <div class="acts"><span class="seg"><button type="button" data-act="rk0" class="${d?'':'on'}">예정</button><button type="button" data-act="rk1" class="${d?'on':''}">완료</button></span></div></li>`}).join(''):`<li class="empty" style="display:block">${cm}월 생월자가 없습니다</li>`}
 $('#rkList').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const name=b.closest('li').dataset.name,m=rkMonth(),done=b.dataset.act==='rk1';
   if(!['admin','manager'].includes(S.role))return toast('원장님·팀장님 계정만 바꿀 수 있습니다');
-  if(rkIsDone(name)===done)return;save([{col:'rkd',id:m+'_'+name,obj:{name,month:m,done,doneAt:done?today():''}}],done?name+' RKD 지급 완료':name+' 지급 예정으로 되돌렸습니다')});
+  if(rkIsDone(name)===done)return;save([{col:'rkd',id:m+'_'+name,obj:{name,month:m,done,doneAt:done?today():''}}],done?name+' '+ptName()+' 지급 완료':name+' 지급 예정으로 되돌렸습니다')});
 setInterval(()=>{try{renderTeach()}catch(e){}},15000);
 /* ---------- 학생별 주간·월간 메모 ---------- */
 function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+pad(w)}
