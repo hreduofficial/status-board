@@ -613,7 +613,7 @@ body.pv .b-tools{display:none}
       <label class="f">재원생명<select id="smStu"></select></label>
       <label class="f full">메모<textarea id="smText" rows="4" maxlength="1000" placeholder="예) 이번 주 발화 활동 적극적 · 단어 시험 80점"></textarea></label>
     </div>
-    <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="smSave">메모 저장</button><span class="hint" id="smHint"></span></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="smSave">상담 저장</button><span class="hint" id="smHint"></span></div>
     <ul class="list" id="smList" style="margin-top:10px"></ul>
   </section><section class="card" id="cCalCard">
     <h2><span id="cMonthT"></span><span class="seg"><button type="button" id="cPrev">◀</button><button type="button" id="cToday">이번 달</button><button type="button" id="cNext">▶</button></span></h2>
@@ -1745,7 +1745,7 @@ $('#smList').addEventListener('click',e=>{const li=e.target.closest('.sm-it');if
 $('#smSave').onclick=()=>{const n=$('#smStu').value,k=smKey();if(!n)return toast('학생을 선택해 주세요');if(!k)return toast('기간을 선택해 주세요');
   const id=smId(n),old=(D.smemo||[]).find(x=>x.id===id),text=$('#smText').value.trim();
   if(!text){if(old)return save([{col:'smemo',id,del:true}],'메모를 지웠습니다');return toast('메모 내용을 입력해 주세요')}
-  save([{col:'smemo',id,obj:{name:n,period:S.smP,key:k,text,who:($('#who').textContent||'').replace(/\s*님$/,''),tid:S.uid||'',at:Date.now()}}],n+' 메모 저장')};
+  save([{col:'smemo',id,obj:{name:n,period:S.smP,key:k,text,who:($('#who').textContent||'').replace(/\s*님$/,''),tid:S.uid||'',at:Date.now()}}],n+' 상담 저장')};
 function renderAll(){renderSm();renderRk();renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
   $('#teachers').innerHTML=[...new Set([...(D.attendance||[]),...D.makeups,...D.requests].map(x=>x.teacher).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}
 const ACL_ROLES=[['admin','원장님'],['manager','팀장님'],['staff','교육팀'],['support','지원팀']],ACL_ITEMS=[['nt','공지'],['att','출석'],['mk','보강'],['vh','차량'],['bk','교재'],['cs','상담'],['rk','포인트']];
