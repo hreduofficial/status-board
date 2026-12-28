@@ -545,6 +545,8 @@ function loadAll(token) {
     var mu = menuOf_(c), hid = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rides', 'rkd', 'smemo'].indexOf(c) >= 0 : (mu && lv_(u, mu) < 1) || (u.role === 'staff' && c === 'consults');
     if (hid) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
+    /* 승하차: 보기 권한(2 미만) 계정에는 학부모·학생 연락처를 보내지 않음 */
+    if (c === 'rides' && u.role !== 'screen' && lv_(u, 'vh') < 2) out[c] = out[c].map(function (r) { var o = {}; for (var k in r) if (k !== 'pc' && k !== 'sc') o[k] = r[k]; return o; });
   });
   /* RKD(링키달러) 지급 완료 표시: 이번 달 완료된 학생 이름 → 생월자 항목에 rkd:1 (송출 화면은 이름을 가려서 보내므로 여기서 미리 표시) */
   var rkNow = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM'), rkDone = {};
