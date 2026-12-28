@@ -132,6 +132,9 @@ textarea{resize:vertical;width:100%}
 body.role-staff .staff-note,body.role-support .staff-note{display:block}
 body.ro-att #aFormCol,body.ro-att #aList .acts,body.ro-att #tList .bt,body.ro-att #tList .tmemo{display:none!important}
 body.ro-att #tList .tst .nm::after{content:'확인만';margin-left:8px;font-size:11px;color:#888}
+body.ro-mk #mList .mreq .acts{display:none!important}.mreqh{display:block!important;padding:8px 4px 4px;border-bottom:2px solid #F1C040}.mreqh small{display:block;color:#889;font-size:12px;margin-top:2px}.mreq{background:#FFFBEA}.pill.ask{background:#555;color:#fff}
+[data-pane=vh][data-mode=ride] .vchg,[data-pane=vh][data-mode=chg] .vride{display:none!important}.vmode{grid-column:1/-1;display:flex;gap:8px;align-self:start}.vmode button{align-self:flex-start}@media (min-width:921px){#app>.wrap[data-pane=vh]{grid-template-rows:auto minmax(0,1fr)}}.vmode button{border:1.5px solid #CFE0DA;background:#fff;border-radius:999px;padding:.5em 1.2em;font-weight:800;cursor:pointer}.vmode button.on{background:#12705F;color:#fff;border-color:#12705F}
+body.ro-vh #rdForm,body.ro-vh .rdm{display:none!important}.rdDate{margin-left:10px;border:1.5px solid #CFE0DA;border-radius:10px;padding:.3em .6em;font-size:14px}.rdbus{border-top:2px solid #E1ECE8;padding:10px 0}.rdbus h3{margin:0 0 6px;color:#12705F}.rdcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.rdcols{grid-template-columns:1fr}}.rdk{font-weight:800;font-size:13px;padding:.2em .8em;border-radius:999px;display:inline-block;margin-bottom:4px}.rdk.in{background:#E6F4EC;color:#1B7A45}.rdk.out{background:#FFF1D6;color:#9A6200}.rdr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #EEF3F1;list-style:none}.rdr .lt{min-width:48px;font-weight:800}.rdn{cursor:pointer}.rdr.open{background:#F6FBF9}.rdacts{display:flex;gap:6px;margin-top:6px}.rdm{margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer;color:#667}.rdmenu{position:fixed;z-index:90;background:#fff;border:1px solid #CFE0DA;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);overflow:hidden}.rdmenu button{display:block;width:160px;text-align:left;border:0;background:#fff;padding:.7em 1em;font-size:14px;cursor:pointer}.rdmenu button:hover{background:#EEF5F2}.rdmodal{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:95;display:flex;align-items:center;justify-content:center}.rdmodal[hidden]{display:none}.rdbox{background:#fff;border-radius:14px;padding:18px 20px;min-width:300px;max-width:92vw}.rdbox h3{margin:0 0 8px}.rdbox .row{display:flex;gap:8px;margin-top:10px}
 body.ro-mk #mForm,body.ro-mk #mList [data-act=edit],body.ro-mk #mList [data-act=del],body.ro-mk #mList [data-act=chg],body.ro-mk #aList [data-act=mk]{display:none!important}
 #bdCard .bd-tools,#bdForm,#bdXl,body.ro-nt #nlCard,body.ro-nt #nForm,body.ro-nt #bdCard .bd-tools,body.ro-nt #nList .acts,body.ro-nt #bdList .acts,body.ro-vh #vForm,body.ro-vh #vList .acts{display:none!important}
 .cs-badge{font-style:normal;background:#C2413A;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:5px;vertical-align:middle}
@@ -325,7 +328,7 @@ body.role-admin .roomctl,body.role-master .roomctl{display:flex}
 .ab.ok{background:#DDF3E6;color:#1B7A45}.ab.late{background:#FFE9D2;color:#B45F06}.ab.ask{background:#EFE3FA;color:#7B3FB0}
 body.role-staff #aFormCol,body.role-staff #aAdm{display:none!important}body.role-staff [data-pane=att]{grid-template-columns:minmax(0,760px)}
 body.role-x-never #tCard{}.tr{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #CFE0DA;border-radius:999px;padding:.4em .9em;font-weight:800;cursor:pointer;font-size:14px;background:#fff}.tr input{accent-color:#12705F}.tr.on.ok{background:#1B7A45;color:#fff}.tr.on.late{background:#D99A00;color:#fff}.tr.on.sick{background:#2F5DB3;color:#fff}.tr.on.etc{background:#6B5BB5;color:#fff}.tr.on.ask{background:#555;color:#fff}.tr.on.absent{background:#C2413A;color:#fff}.tr.on input{accent-color:#fff}.tst.lock .tr{cursor:not-allowed}.tmemo{flex:1 1 180px;min-width:140px;border:1.5px solid #CFE0DA;border-radius:10px;padding:.5em .8em;font-size:14px}.tmemo:disabled{background:#f3f6f5}.tck{width:20px;height:20px;vertical-align:-4px;accent-color:#1B7A45}.tst.lock{opacity:.55}.tst.lock .nm{cursor:default}.tst .bt button:disabled{cursor:not-allowed}.stulist{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto;border:1.5px solid #E1ECE8;border-radius:10px;padding:8px;margin-top:6px}.stu{border:1.5px solid #CFE0DA;background:#fff;border-radius:999px;padding:.35em .9em;font-size:14px;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}.stu span{color:#667;font-size:12px}.stu small{color:#889;font-size:11px}.stu.on{background:#12705F;color:#fff;border-color:#12705F}.stu.on span,.stu.on small{color:#cfe}#aSlot select{margin-top:6px;border:1.5px solid #CFE0DA;border-radius:10px;padding:.45em .7em;font-size:14px}.tcd{margin-left:8px;font-size:15px;font-weight:800;color:#1B7A45;background:#E6F4EC;border-radius:999px;padding:.1em .8em;font-variant-numeric:tabular-nums}.tcd.wait{color:#667;background:#EEF1F0}.tcd.urgent{color:#fff;background:#C2413A}.tstat{font-size:12px;font-weight:700;color:#889;margin-left:6px}.tstat.on{color:#1B7A45}.tcur{font-size:12px;color:#889;align-self:center}
-body.role-staff #aBoard{display:none!important}.abBar{display:flex;gap:8px;margin:6px 0 10px}.abBar input,.abBar select{border:1.5px solid #CFE0DA;border-radius:10px;padding:.45em .7em;font-size:14px}.abg{border-top:1px solid #E6EFEC;padding:8px 0}.abg summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.abg.alert{background:#FFF3F2}.abst{font-size:12px;font-weight:800;color:#889}.abst.on{color:#1B7A45}.abn{font-size:12px;color:#667}.abc{font-size:12px;font-weight:700;background:#EEF5F2;border-radius:999px;padding:.15em .7em}.abc.absent,.abc.bad{background:#C2413A;color:#fff}.abc.ask{background:#555;color:#fff}.abr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0 0 14px}.abs{font-size:12px;font-weight:800;padding:.15em .7em;border-radius:999px;background:#1B7A45;color:#fff}.abs.none{background:#ddd;color:#555}.abm{font-size:13px;color:#667}
+body.role-staff #aBoard{display:none!important}.abBar{display:flex;gap:8px;margin:6px 0 10px}.abBar input,.abBar select{border:1.5px solid #CFE0DA;border-radius:10px;padding:.45em .7em;font-size:14px}.abg{border-top:1px solid #E6EFEC;padding:8px 0}.abg summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.abg.alert{background:#FFF3F2}.abst{font-size:12px;font-weight:800;color:#889}.abst.on{color:#1B7A45}.abn{font-size:12px;color:#667}.abc{font-size:12px;font-weight:700;background:#EEF5F2;border-radius:999px;padding:.15em .7em}.abc.absent,.abc.bad{background:#C2413A;color:#fff}.abc.ask{background:#555;color:#fff}.abr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0 0 14px}.abs{font-size:12px;font-weight:800;padding:.15em .7em;border-radius:999px;background:#1B7A45;color:#fff}.abs.none{background:#ddd;color:#555}.abm{font-size:13px;color:#667}.abSel,.abMemo{border:1.5px solid #CFE0DA;border-radius:8px;padding:.3em .5em;font-size:13px}.abMemo{flex:1 1 140px}.abby{font-size:11px;color:#889}
 body:not(.role-staff) #tCard{display:none!important}
 .tg{font-weight:800;margin:14px 0 6px;color:#12705F}.tst{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #E6EFEC}
 .tst .nm{min-width:130px;cursor:pointer;font-weight:800}.tst .nm small{font-weight:500;color:#667}.tst .bt{display:flex;gap:6px;flex-wrap:wrap}
@@ -374,6 +377,8 @@ body.big #app{display:none}
   #app>.wrap>.col{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;gap:14px}
   #app>.wrap>.col:last-child{overflow:hidden}
   #app>.wrap>.col:last-child>.card{flex:1;min-height:0;display:flex;flex-direction:column}
+  #app>.wrap>.col:last-child>#aBoard{flex:3 1 0}#app>.wrap>.col:last-child>#aAdm{flex:2 1 0}
+  #abList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
   #app>.wrap>.col:last-child>.card>.list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
   #app .card{padding:14px 16px}
   #app .card h2{margin-bottom:10px}
@@ -619,7 +624,32 @@ body.pv .b-tools{display:none}
 </main>
 
 <!-- 차량 -->
-<main class="wrap" data-pane="vh" hidden>
+<main class="wrap" data-pane="vh" data-mode="ride" hidden>
+  <div class="vmode"><button type="button" data-m="ride" class="on">운행 스케줄 · 승하차</button><button type="button" data-m="chg">차량 변동</button></div>
+  <div class="vride" style="display:contents">
+  <div class="col"><form class="card" id="rdForm" autocomplete="off">
+    <h2><span id="rdTitleH">승하차 등록</span><small class="hint">송출 화면에는 나오지 않습니다</small></h2>
+    <div class="fields">
+      <div class="f full">구분<div class="picks" id="rdKind"></div></div>
+      <label class="f full">학생<input id="rdName" required maxlength="20" list="rdNames" placeholder="회원명단의 학생 이름"><small class="hint" id="rdEn"></small></label>
+      <label class="f">승하차 시작일<input id="rdStart" type="date" required></label>
+      <label class="f">종료일 (선택)<input id="rdEnd" type="date"></label>
+      <div class="f full">차량<div class="picks" id="rdBusP"></div></div>
+      <div class="f full">요일 (여러 개 선택)<div class="picks" id="rdDays"></div></div>
+      <label class="f">시간<input id="rdTime" type="time" required></label>
+      <label class="f">장소<input id="rdPlace" maxlength="40" placeholder="예) ○○아파트 정문"></label>
+      <label class="f">학부모 연락처<input id="rdPc" readonly placeholder="회원명단에서 자동"></label>
+      <label class="f">학생 연락처<input id="rdSc" readonly placeholder="회원명단에서 자동"></label>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn primary" type="submit" id="rdSubmit">등록</button><button class="btn" type="button" id="rdCancel" hidden>취소</button></div>
+    <p class="hint" style="margin:10px 0 0">하차도 승차와 같은 방법으로 등록합니다. 등록된 학생 이름을 누르면 수정·삭제, 우클릭(또는 ⋮)하면 메모와 수정이 열립니다.</p>
+  </form><datalist id="rdNames"></datalist></div>
+  <div class="col"><section class="card" id="rdBoard">
+    <h2>호차별 운행 스케줄 <input type="date" id="rdDate" class="rdDate"></h2>
+    <div id="rdList"></div>
+  </section></div>
+  </div>
+  <div class="vchg" style="display:contents">
   <div class="col"><form class="card" id="vForm" autocomplete="off">
     <h2><span id="vTitleH">차량 변동 등록</span><small class="hint">송출 날짜 0시 1분부터 그날 하루만 나옵니다</small></h2>
     <div class="fields">
@@ -635,7 +665,10 @@ body.pv .b-tools{display:none}
     <h2>차량 변동 일정 <span class="seg" id="vFilter"><button data-f="today" class="on">오늘</button><button data-f="up">예정</button><button data-f="all">전체</button></span></h2>
     <ul class="list" id="vList"></ul>
   </section></div>
+  </div>
 </main>
+<div id="rdMenu" class="rdmenu" hidden></div>
+<div id="rdModal" class="rdmodal" hidden><div class="rdbox" id="rdBox"></div></div>
 <datalist id="buses"></datalist>
 
 
@@ -766,7 +799,7 @@ window.SB_API="https://script.google.com/macros/s/AKfycbwN2yIyBUjVj2KGPvBDM7EApU
 <script>
 /* 저장소: 구글 시트 (Apps Script 서버) · 명단 로그인 */
 (function(){
-const COLS=['attendance','makeups','pubMakeups','notices','requests','settings','vehicles','books','birthdays','consults','members','rkd','smemo'];
+const COLS=['attendance','makeups','pubMakeups','notices','requests','settings','vehicles','rides','books','birthdays','consults','members','rkd','smemo'];
 const data={};COLS.forEach(c=>data[c]=[]);
 const subs=new Set();
 const TK='statusboard.gs.token',CACHE='statusboard.gs.cache';
@@ -1022,6 +1055,7 @@ function renderAtt(){
 const AB_ST=['출석','지각','병결','여행','확인필요','결석'];
 function renderBoardAtt(){
   const L=$('#abList');if(!L||S.role==='staff')return;
+  if(L.contains(document.activeElement)&&document.activeElement.matches('input,select'))return;
   const dEl=$('#abDate');if(!dEl.value)dEl.value=today();
   const date=dEl.value,wd=T_DOW[(new Date(date+'T12:00:00').getDay()+6)%7];
   const mem=(D.members||[]).filter(m=>m.time&&tMin(m.time)>=0&&(!m.days||String(m.days).replace(/\s/g,'').includes(wd)||String(m.days).includes('매일')));
@@ -1037,11 +1071,21 @@ function renderBoardAtt(){
     const state=!isToday?(date<today()?'마감':'대기'):now<s0-T_OPEN?'대기':now<=s0+T_CLOSE?'진행 중':'마감';
     const alert=state==='마감'&&miss.length;
     const sum=AB_ST.map(x=>cnt[x]?`<span class="abc ${x==='결석'?'absent':x==='확인필요'?'ask':''}">${x} ${cnt[x]}</span>`:'').join('')+(miss.length?`<span class="abc ${alert?'bad':''}">미체크 ${miss.length}</span>`:'');
-    const rows=ms.map(m=>{const r=rec['c_'+date+'_'+m.name+'_'+tMin(m.time)]||{};return `<div class="abr"><b>${esc(m.name)}</b>${m.en?` <small>${esc(m.en)}</small>`:''}<span class="abs ${r.type?'':'none'}">${esc(r.type||'미체크')}</span>${r.memo?`<span class="abm">${esc(r.memo)}</span>`:''}</div>`}).join('');
+    const can=LV('att')>=2;
+    const rows=ms.map(m=>{const r=rec['c_'+date+'_'+m.name+'_'+tMin(m.time)]||{};const nm=`<b>${esc(m.name)}</b>${m.en?` <small>${esc(m.en)}</small>`:''}`;
+      if(can)return `<div class="abr" data-name="${esc(m.name)}" data-time="${esc(m.time)}" data-date="${esc(date)}">${nm}<select class="abSel">${['']  .concat(AB_ST).map(x=>`<option value="${x}"${(r.type||'')===x?' selected':''}>${x||'미체크'}</option>`).join('')}</select><input class="abMemo" maxlength="100" placeholder="사유 메모" value="${esc(r.memo||'')}">${r.editedBy?`<small class="abby">수정 ${esc(r.editedBy)} ${esc(String(r.editedAt||'').slice(5,16).replace('T',' '))}</small>`:''}</div>`;
+      return `<div class="abr">${nm}<span class="abs ${r.type?'':'none'}">${esc(r.type||'미체크')}</span>${r.memo?`<span class="abm">${esc(r.memo)}</span>`:''}</div>`}).join('');
     return `<details class="abg${alert?' alert':''}" data-k="${esc(k)}"${open.has(k)?' open':''}><summary><b>${esc(tm)}</b> · ${esc(tc)} <span class="abst ${state==='진행 중'?'on':''}">${state}</span><span class="abn">${ms.length}명</span>${sum}</summary>${rows}</details>`}).join('');
   if(!keys.length)h=`<p class="empty" style="display:block">${date} (${wd}) 수업이 없습니다</p>`;
   if(L.dataset.h!==h){L.innerHTML=h;L.dataset.h=h}
 }
+function abSave(row){const date=row.dataset.date,m=(D.members||[]).find(x=>x.name===row.dataset.name&&x.time===row.dataset.time);if(!m||LV('att')<2)return;
+  const type=row.querySelector('.abSel').value,memo=row.querySelector('.abMemo').value.trim(),id='c_'+date+'_'+m.name+'_'+tMin(m.time);
+  if(!type){toast('상태를 선택해 주세요');return}
+  const old=(D.attendance||[]).find(a=>a.id===id)||{},nw=new Date(),pad2=n=>String(n).padStart(2,'0');
+  save([{col:'attendance',id,obj:Object.assign({},old,{name:m.name,en:m.en||'',grade:m.age||'',date,type,time:m.time,memo,prevType:old.type&&old.type!==type?old.type:(old.prevType||''),editedBy:$('#who').textContent.replace(/ 님$/,'')||S.uid,editedAt:nw.getFullYear()+'-'+pad2(nw.getMonth()+1)+'-'+pad2(nw.getDate())+'T'+pad2(nw.getHours())+':'+pad2(nw.getMinutes())})}],m.name+' '+type)}
+$('#abList').addEventListener('change',e=>{const r=e.target.closest('.abr[data-name]');if(r&&(e.target.classList.contains('abSel')||e.target.classList.contains('abMemo'))){if(e.target.classList.contains('abMemo')&&!r.querySelector('.abSel').value){toast('먼저 상태를 선택해 주세요');return}abSave(r);e.target.blur();L_re()}});
+function L_re(){$('#abList').dataset.h='';setTimeout(renderBoardAtt,50)}
 $('#abDate').addEventListener('change',renderBoardAtt);$('#abT').addEventListener('change',renderBoardAtt);
 /* 선생님 출석부: 내 학생 중 오늘 수업이 있고, 시작 5분 전~5분 후인 학생만 */
 const T_OPEN=5,T_CLOSE=5,T_DOW='월화수목금토일';
@@ -1130,15 +1174,23 @@ const pub=m=>({date:m.date,time:m.time,dur:m.dur,name:maskName(m.name),en:m.en||
 function renderMk(){
   const t=today();let a=D.makeups;
   if(S.mFilter==='today')a=a.filter(x=>x.date===t);else if(S.mFilter==='up')a=a.filter(x=>!x.done&&!x.canceled&&x.date>=t);else if(S.mFilter==='done')a=a.filter(x=>x.done);
-  $('#mList').innerHTML=a.length?groups(byTime(a),'date',mkLi,S.mFilter==='done'||S.mFilter==='all'):'<li class="empty" style="display:block">해당하는 보강이 없습니다</li>';
+  const rq=mkReqs(),tb=document.querySelector('#tabs [data-tab=mk]');if(tb){if(!tb.dataset.t0)tb.dataset.t0=tb.textContent.trim();tb.textContent=tb.dataset.t0+(rq.length?' '+rq.length:'')}
+  const rh=rq.length?`<li class="mreqh"><b>확인보강요청 ${rq.length}</b><small>선생님 출석부에서 병결·여행·결석으로 체크된 학생 — 보강 일정을 확정하면 목록에 등록되고 송출됩니다 (확정 전에는 송출되지 않음)</small></li>`+rq.map(mreqLi).join(''):'';
+  $('#mList').innerHTML=rh+(a.length?groups(byTime(a),'date',mkLi,S.mFilter==='done'||S.mFilter==='all'):(rq.length?'':'<li class="empty" style="display:block">해당하는 보강이 없습니다</li>'));
 }
+/* 확인보강요청: 출석에서 병결·여행·결석으로 체크됐고 아직 보강이 잡히지 않은 학생(최근 30일). 화면에만 보이며 송출 자료에는 들어가지 않습니다 */
+function mkReqs(){if(LV('mk')<2)return [];const lim=ymd(addDays(new Date(),-30));return (D.attendance||[]).filter(a=>['병결','여행','결석'].includes(a.type)&&!mkOf(a)&&!a.noMakeup&&a.date>=lim).sort((x,y)=>String(y.date).localeCompare(String(x.date))||String(x.name).localeCompare(String(y.name),'ko'))}
+function mreqLi(a){return `<li class="mreq" data-aid="${esc(a.id)}"><div class="lt">${esc(md(a.date))}<small>${esc(a.time||'')}</small></div><div class="lm"><b>${esc(a.name)}</b>${a.en?`<span class="en">${esc(a.en)}</span>`:''}${a.grade?` <span class="pill wait">${esc(a.grade)}</span>`:''} <span class="pill ask">확인보강요청</span><div class="meta"><span>${esc(a.type)}</span>${a.teacher?`<span>${esc(a.teacher)} 선생님</span>`:''}${a.memo?`<span class="why">${esc(a.memo)}</span>`:''}</div></div><div class="acts"><button class="btn sm primary" data-act="rqgo">보강 잡기</button><button class="btn sm" data-act="rqno">보강 안 함</button></div></li>`}
 function mkLi(m){const why=[m.reasonType,m.reason].filter(Boolean).join(' · ');
   return `<li data-id="${esc(m.id)}" class="${m.done||m.canceled?'dim':''}"><div class="lt">${m.time?`${esc(m.time)}<small>${durOf(m)}분</small>`:'미정'}</div>
     <div class="lm"><b>${esc(m.name)}</b>${m.en?`<span class="en">${esc(m.en)}</span>`:''}${m.grade?` <span class="pill wait">${esc(m.grade)}</span>`:''}${m.canceled?' <span class="pill done">취소 확정</span>':m.done?' <span class="pill done">완료</span>':''}<div class="meta">${m.absDate?`<span>결석 ${esc(md(m.absDate))}</span>`:''}${roomHTML(m.room)}${m.teacher?`<span>${esc(m.teacher)} 선생님</span>`:''}<span>${m.time?esc(m.time)+'~'+hm(endOf(m)):'시간 미정'}</span>${why?`<span class="why">${esc(why)}</span>`:''}</div>${m.memo?`<div class="meta"><span class="why">📝 ${esc(m.memo)}</span></div>`:''}</div>
     ${S.mResch===m.id?`<div class="resch row" style="grid-column:1/-1;margin-top:6px"><input type="date" id="rsDate" value="${esc(m.date||'')}"><input type="time" id="rsTime" value="${esc(m.time||'')}"><button class="btn sm primary" data-act="rssave">변경 저장</button><button class="btn sm" data-act="rscancel">닫기</button></div>`:''}
     <div class="acts"><button class="btn sm primary" data-act="done">${m.done?'되돌리기':'보강 완료'}</button><button class="btn sm${m.canceled?'':' danger'}" data-act="cancel">${m.canceled?'취소 되돌리기':'취소 확정'}</button><button class="btn sm" data-act="resch">일정 변경</button>${'<button class="btn sm adm-only" data-act="edit">수정</button><button class="btn sm danger adm-only" data-act="del">삭제</button>'}</div></li>`}
 $('#mFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.mFilter=b.dataset.f;segOn('#mFilter',S.mFilter);renderMk()}});
-$('#mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,m=D.makeups.find(x=>x.id===id);if(!m)return;
+$('#mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const rq=b.closest('li.mreq');if(rq){const a=(D.attendance||[]).find(x=>x.id===rq.dataset.aid);if(!a||LV('mk')<2)return;
+    if(b.dataset.act==='rqgo')return startLink(a);
+    if(b.dataset.act==='rqno')return arm(b,'정말 보강 안 함',()=>save([{col:'attendance',id:a.id,obj:{...a,noMakeup:'1'}}],a.name+' 보강 안 함으로 표시'));return}
+  const id=b.closest('li').dataset.id,m=D.makeups.find(x=>x.id===id);if(!m)return;
   if(b.dataset.act==='cancel'){if(m.canceled){const n={...m,canceled:false};return save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],'취소를 되돌렸습니다')}
     return arm(b,'정말 취소 확정',()=>{const n={...m,canceled:true};save([{col:'makeups',id,obj:n},{col:'pubMakeups',id,obj:pub(n)}],m.name+' 보강 취소 확정')})}
   if(b.dataset.act==='resch'){S.mResch=S.mResch===id?null:id;return renderMk()}
@@ -1226,7 +1278,7 @@ function vPicks(){
 $('#vBusP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.vBus=S.vBus===b.dataset.v?'':b.dataset.v;$('#vBus').value=S.vBus;vPicks()});
 $('#vBus').addEventListener('input',()=>{S.vBus=$('#vBus').value.trim();vPicks()});
 $('#vKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.v;S.vKind=S.vKind.includes(k)?S.vKind.filter(x=>x!==k):B.VKINDS.filter(x=>x===k||S.vKind.includes(x));vPicks()});
-function renderVh(){const t=today();let a=D.vehicles||[];
+function renderVh(){renderRd();const t=today();let a=D.vehicles||[];
   if(S.vFilter==='today')a=a.filter(v=>v.date===t);else if(S.vFilter==='up')a=a.filter(v=>v.date>=t);
   $('#vList').innerHTML=a.length?groups(B.vSort(a),'date',v=>`<li data-id="${esc(v.id)}" class="${v.date<t?'dim':''}"><div class="lt" style="font-family:var(--f-ko);font-size:14px">${esc(v.bus||'차량')}</div>
     <div class="lm">${B.vKinds(v).map(k=>`<span class="pill ${/여부/.test(k)?'imp':'wait'}" style="margin-right:4px">${esc(k)}</span>`).join('')||'<b>차량 변동</b>'}${v.text?`<div class="meta" style="white-space:pre-wrap">${esc(v.text)}</div>`:''}</div>
@@ -1241,6 +1293,77 @@ $('#vList').addEventListener('click',e=>{const b=e.target.closest('button');if(!
     $('#vTitleH').textContent='차량 변동 수정';$('#vSubmit').textContent='수정 저장';$('#vCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
   if(b.dataset.act==='del')arm(b,'정말 삭제',()=>{if(S.vEdit===id)resetV();save([{col:'vehicles',id,del:true}],'삭제했습니다')});
 });
+/* ---------- 승하차(호차별 운행 스케줄) ---------- */
+const RD_D='월화수목금토일',RD_NOTES=['결석','미탑승','기타'];
+S.rdKind='승차';S.rdBus='';S.rdDays=[];S.rdEdit=null;S.rdOpen=null;S.rdSel=null;
+const rdCan=()=>LV('vh')>=2;
+function rdMember(n){return (D.members||[]).find(m=>m.name===n)||null}
+function rdActive(r,date){const wd=RD_D[(new Date(date+'T12:00:00').getDay()+6)%7];return (!r.start||r.start<=date)&&(!r.end||r.end>=date)&&String(r.days||'').includes(wd)}
+function rdPicks(){
+  $('#rdKind').innerHTML=['승차','하차'].map(k=>`<button type="button" class="${S.rdKind===k?'on':''}" data-v="${k}">${k}</button>`).join('');
+  $('#rdBusP').innerHTML=busList().map(b=>`<button type="button" class="${S.rdBus===b?'on':''}" data-v="${esc(b)}">${esc(b)}</button>`).join('');
+  $('#rdDays').innerHTML=[...RD_D].map(d=>`<button type="button" class="${S.rdDays.includes(d)?'on':''}" data-v="${d}">${d}</button>`).join('');
+}
+$('#rdKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.rdKind=b.dataset.v;rdPicks()}});
+$('#rdBusP').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.rdBus=S.rdBus===b.dataset.v?'':b.dataset.v;rdPicks()}});
+$('#rdDays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.v;S.rdDays=S.rdDays.includes(d)?S.rdDays.filter(x=>x!==d):[...RD_D].filter(x=>x===d||S.rdDays.includes(x));rdPicks()});
+function rdFillMember(){const m=rdMember($('#rdName').value.trim());$('#rdEn').textContent=m?(m.en||''):'';$('#rdPc').value=m&&m.pc||'';$('#rdSc').value=m&&m.sc||''}
+$('#rdName').addEventListener('input',rdFillMember);$('#rdName').addEventListener('change',rdFillMember);
+function rdReset(){S.rdEdit=null;$('#rdForm').reset();S.rdKind='승차';S.rdBus='';S.rdDays=[];$('#rdStart').value=today();$('#rdEn').textContent='';rdPicks();$('#rdTitleH').textContent='승하차 등록';$('#rdSubmit').textContent='등록';$('#rdCancel').hidden=true}
+$('#rdCancel').onclick=rdReset;
+$('#rdForm').addEventListener('submit',e=>{e.preventDefault();if(!rdCan())return;
+  const name=$('#rdName').value.trim(),m=rdMember(name);
+  if(!name||!m)return toast('회원명단에 있는 학생을 선택해 주세요');if(!S.rdBus)return toast('차량을 선택해 주세요');if(!S.rdDays.length)return toast('요일을 선택해 주세요');
+  const old=S.rdEdit&&(D.rides||[]).find(x=>x.id===S.rdEdit)||{};
+  const rec={kind:S.rdKind,name,en:m.en||'',start:$('#rdStart').value,end:$('#rdEnd').value,bus:S.rdBus,days:S.rdDays.join(''),time:$('#rdTime').value,place:$('#rdPlace').value.trim(),pc:m.pc||'',sc:m.sc||''};
+  if(!rec.start||!rec.time)return toast('시작일과 시간을 입력해 주세요');
+  save([{col:'rides',id:old.id||uid(),obj:{...old,...rec,notes:old.notes||[],createdAt:old.createdAt||Date.now()}}],name+' '+rec.kind+(old.id?' 수정':' 등록')+' ('+rec.bus+')');
+  const keep={k:rec.kind,b:rec.bus};rdReset();S.rdKind=keep.k;S.rdBus=keep.b;rdPicks();});
+function rdEditRec(r){S.rdEdit=r.id;S.rdKind=r.kind||'승차';S.rdBus=r.bus||'';S.rdDays=[...String(r.days||'')].filter(d=>RD_D.includes(d));
+  $('#rdName').value=r.name||'';$('#rdStart').value=r.start||'';$('#rdEnd').value=r.end||'';$('#rdTime').value=r.time||'';$('#rdPlace').value=r.place||'';rdFillMember();
+  if(!$('#rdPc').value)$('#rdPc').value=r.pc||'';if(!$('#rdSc').value)$('#rdSc').value=r.sc||'';
+  rdPicks();$('#rdTitleH').textContent=r.name+' 승하차 수정';$('#rdSubmit').textContent='수정 저장';$('#rdCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+function renderRd(){
+  if(!$('#rdList'))return;const dEl=$('#rdDate');if(!dEl.value)dEl.value=today();if(!$('#rdStart').value)$('#rdStart').value=today();
+  const date=dEl.value,wd=RD_D[(new Date(date+'T12:00:00').getDay()+6)%7],all=(D.rides||[]).filter(r=>rdActive(r,date));
+  $('#rdNames').innerHTML=[...new Set((D.members||[]).map(m=>m.name))].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<option value="${esc(n)}">`).join('');
+  rdPicks();
+  const buses=[...new Set([...busList(),...all.map(r=>r.bus)])].filter(b=>all.some(r=>r.bus===b));
+  const can=rdCan(),fmt=r=>{const n=(r.notes||[]).filter(x=>x.d===date),op=S.rdOpen===r.id;
+    return `<li class="rdr${op?' open':''}" data-id="${esc(r.id)}"><div class="lt">${esc(r.time||'')}</div><div class="lm"><b class="rdn">${esc(r.name)}</b>${r.en?`<span class="en">${esc(r.en)}</span>`:''}${r.place?` <span class="meta">${esc(r.place)}</span>`:''}${n.map(x=>` <span class="pill ${x.k==='기타'?'wait':'imp'}">${esc(x.k)}${x.t?' · '+esc(x.t):''}</span>`).join('')}
+      ${op?`<div class="meta rdc">학부모 ${esc(r.pc||'-')} · 학생 ${esc(r.sc||'-')} · ${esc(r.days||'')} ${r.start?esc(md(r.start))+'~':''}${r.end?esc(md(r.end)):''}</div><div class="rdacts">${can?'<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button><button class="btn sm" data-act="note">메모</button>':''}</div>`:''}</div>${can?'<button class="rdm" data-act="menu" title="메뉴">⋮</button>':''}</li>`};
+  $('#rdList').innerHTML=buses.length?buses.map(b=>{const rs=all.filter(r=>r.bus===b).sort((x,y)=>String(x.time).localeCompare(y.time)||String(x.name).localeCompare(y.name,'ko'));
+    const col=k=>{const a=rs.filter(r=>(r.kind||'승차')===k);return `<div class="rdcol"><div class="rdk ${k==='승차'?'in':'out'}">${k} ${a.length}명</div><ul class="list">${a.map(fmt).join('')||'<li class="empty" style="display:block">없음</li>'}</ul></div>`};
+    return `<div class="rdbus"><h3>${esc(b)}</h3><div class="rdcols">${col('승차')}${col('하차')}</div></div>`}).join(''):`<p class="empty" style="display:block">${date} (${wd}요일) 운행 스케줄이 없습니다</p>`;
+}
+$('#rdDate').addEventListener('change',renderRd);
+function rdRec(id){return (D.rides||[]).find(x=>x.id===id)}
+function rdClose(){$('#rdMenu').hidden=true}
+function rdConfirmDel(r){$('#rdBox').innerHTML=`<p><b>${esc(r.name)}</b> ${esc(r.kind||'')} (${esc(r.bus||'')}) 등록을 삭제합니다.</p><p>정말 삭제하시겠습니까?</p><div class="row"><button class="btn danger" data-act="yes">삭제</button><button class="btn" data-act="no">취소</button></div>`;$('#rdModal').hidden=false;
+  $('#rdBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#rdModal').hidden=true;if(b.dataset.act==='yes'){if(S.rdEdit===r.id)rdReset();save([{col:'rides',id:r.id,del:true}],r.name+' 승하차를 삭제했습니다')}}}
+function rdNoteBox(r){const date=$('#rdDate').value||today();let kind='결석';
+  const draw=()=>{const ns=(r.notes||[]).filter(x=>x.d===date);$('#rdBox').innerHTML=`<h3>${esc(r.name)} · ${esc(md(date))} 메모</h3><div class="picks" id="rdnK">${RD_NOTES.map(k=>`<button type="button" class="${kind===k?'on':''}" data-v="${k}">${k}</button>`).join('')}</div><input id="rdnT" maxlength="80" placeholder="예) 감기로 결석, 오늘 학부모 픽업" style="width:100%;margin:8px 0">${ns.length?'<ul class="list">'+ns.map((x,i)=>`<li><div class="lm"><b>${esc(x.k)}</b> ${esc(x.t||'')} <small class="hint">${esc(x.by||'')}</small></div><button class="btn sm danger" data-act="rm" data-i="${i}">삭제</button></li>`).join('')+'</ul>':''}<div class="row"><button class="btn primary" data-act="ok">저장</button><button class="btn" data-act="no">닫기</button></div>`};
+  draw();$('#rdModal').hidden=false;
+  $('#rdBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.closest('#rdnK')){kind=b.dataset.v;const t=$('#rdnT').value;draw();$('#rdnT').value=t;return}
+    if(b.dataset.act==='no'){$('#rdModal').hidden=true;return}
+    const cur=rdRec(r.id)||r;
+    if(b.dataset.act==='ok'){const t=$('#rdnT').value.trim();const nn=[...(cur.notes||[]),{d:date,k:kind,t,by:$('#who').textContent.replace(/ 님$/,''),at:Date.now()}];$('#rdModal').hidden=true;save([{col:'rides',id:r.id,obj:{...cur,notes:nn}}],r.name+' 메모 저장');return}
+    if(b.dataset.act==='rm'){const ns=(cur.notes||[]).filter(x=>x.d===date),del=ns[+b.dataset.i],nn=(cur.notes||[]).filter(x=>x!==del);$('#rdModal').hidden=true;save([{col:'rides',id:r.id,obj:{...cur,notes:nn}}],'메모를 삭제했습니다')}}}
+$('#rdList').addEventListener('click',e=>{const li=e.target.closest('li.rdr');if(!li)return;const r=rdRec(li.dataset.id);if(!r)return;
+  const b=e.target.closest('button');
+  if(b&&b.dataset.act==='menu'){const rc=b.getBoundingClientRect();return rdMenuAt(r,rc.left,rc.bottom)}
+  if(b&&b.dataset.act==='edit')return rdEditRec(r);
+  if(b&&b.dataset.act==='del')return rdConfirmDel(r);
+  if(b&&b.dataset.act==='note')return rdNoteBox(r);
+  if(e.target.closest('.rdn')||!b){S.rdOpen=S.rdOpen===r.id?null:r.id;renderRd()}});
+function rdMenuAt(r,x,y){if(!rdCan())return;const m=$('#rdMenu');m.innerHTML='<button data-act="note">메모 · 변동 기재</button><button data-act="edit">수정</button>';m.style.left=Math.min(x,innerWidth-170)+'px';m.style.top=Math.min(y,innerHeight-100)+'px';m.hidden=false;m.dataset.id=r.id}
+$('#rdList').addEventListener('contextmenu',e=>{const li=e.target.closest('li.rdr');if(!li||!rdCan())return;e.preventDefault();const r=rdRec(li.dataset.id);if(r)rdMenuAt(r,e.clientX,e.clientY)});
+$('#rdMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=rdRec($('#rdMenu').dataset.id);rdClose();if(!r)return;if(b.dataset.act==='note')rdNoteBox(r);else rdEditRec(r)});
+document.addEventListener('click',e=>{if(!e.target.closest('#rdMenu')&&!e.target.closest('.rdm'))rdClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){rdClose();$('#rdModal').hidden=true}});
+$('#rdModal').addEventListener('click',e=>{if(e.target.id==='rdModal')$('#rdModal').hidden=true});
+document.querySelector('.vmode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelector('[data-pane=vh]').dataset.mode=b.dataset.m;document.querySelectorAll('.vmode button').forEach(x=>x.classList.toggle('on',x===b))});
 function resetV(){S.vEdit=null;$('#vForm').reset();S.vBus='';S.vKind=[];vPicks();$('#vDate').value=today();$('#vTitleH').textContent='차량 변동 등록';$('#vSubmit').textContent='등록';$('#vCancel').hidden=true}
 $('#vCancel').onclick=resetV;
 $('#vForm').addEventListener('submit',e=>{e.preventDefault();
@@ -1648,7 +1771,7 @@ function enter(u){
   $('#who').textContent=/님$/.test(u.name||'')?u.name:(u.name||u.id)+' 님';
   applyAcl();
   applyRole();renderAll();fillSet();
-  if(!started){Store.every=u.role==='screen'?20000:15000;Store.watch(['birthdays','attendance','makeups','notices','settings','vehicles','requests','books','consults','smemo']);started=true}else Store.refresh();
+  if(!started){Store.every=u.role==='screen'?20000:15000;Store.watch(['birthdays','attendance','makeups','notices','settings','vehicles','rides','requests','books','consults','smemo']);started=true}else Store.refresh();
   if(u.role==='screen'||window.START_SCREEN||/[?&](view=screen|screen)\b/.test(location.search)){$('#app').hidden=true;window.SB_show(true);
     $('#backBtn').textContent=u.role==='screen'?'로그아웃':'입력 화면으로'}
   else{$('#app').hidden=false;$('#backBtn').textContent='입력 화면으로'}

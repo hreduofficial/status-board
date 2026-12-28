@@ -11,6 +11,7 @@ var TABS = {
   makeups: '보강',
   pubMakeups: '보강_송출용',
   vehicles: '차량',
+  rides: '승하차',
   settings: '설정',
   requests: '교재',
   books: '교재_목록',
@@ -207,7 +208,7 @@ function pwStamp_(stored) { return sha_('stamp|' + String(stored || '')).slice(0
 function roleKey_(role) { return role === '마스터' ? 'master' : (role === '관리자' || role === '원장님') ? 'admin' : (role === '송출' || role === '송출용') ? 'screen' : role === '팀장님' ? 'manager' : role === '지원팀' ? 'support' : 'staff'; }
 /* ---------- 권한별 항목 접근 (설정 페이지에서 마스터가 바꿈) ---------- */
 /* 항목(메뉴) → 그 항목이 쓰는 탭(컬렉션). 설정은 마스터 전용이라 여기 없음 */
-var MENUS = { nt: ['notices'], att: ['attendance'], mk: ['makeups', 'pubMakeups'], vh: ['vehicles'], bk: ['requests', 'books'], cs: ['consults', 'smemo'], rk: ['rkd'] };
+var MENUS = { nt: ['notices'], att: ['attendance'], mk: ['makeups', 'pubMakeups'], vh: ['vehicles', 'rides'], bk: ['requests', 'books'], cs: ['consults', 'smemo'], rk: ['rkd'] };
 var ROLE_NAMES = { master: '마스터', admin: '원장님', manager: '팀장님', staff: '교육팀', support: '지원팀', screen: '송출용' };
 /* 0=안 보임 · 1=보기 · 2=보기+입력·수정 */
 var ACL_DEF = {
@@ -491,12 +492,12 @@ function parseBirth_(t) {
 function memberRows_() {
   var s = SpreadsheetApp.getActive().getSheetByName(MEMBERS); if (!s || s.getLastRow() < 2) return [];
   var v = s.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim(); });
-  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iM = h.indexOf('생월'), iT = h.indexOf('담당 아이디'), iD = h.indexOf('요일'), iH = h.indexOf('수업 시간');
+  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iM = h.indexOf('생월'), iT = h.indexOf('담당 아이디'), iD = h.indexOf('요일'), iH = h.indexOf('수업 시간'), iPc = h.indexOf('학부모 연락처'), iSc = h.indexOf('학생 연락처'), iPh = h.indexOf('연락처');
   if (iN < 0) iN = 0; if (iE < 0) iE = 1; if (iA < 0) iA = 2;
   var out = [];
   for (var i = 1; i < v.length; i++) {
     var name = String(v[i][iN] || '').trim(); if (!name) continue;
-    out.push({ row: i + 1, tid: iT >= 0 ? String(v[i][iT] || '').trim() : '', days: iD >= 0 ? String(v[i][iD] || '').trim() : '', time: iH >= 0 ? String(v[i][iH] || '').trim() : '', name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: iM >= 0 ? parseMonthDay_(v[i][iM]) : null });
+    out.push({ row: i + 1, tid: iT >= 0 ? String(v[i][iT] || '').trim() : '', days: iD >= 0 ? String(v[i][iD] || '').trim() : '', time: iH >= 0 ? String(v[i][iH] || '').trim() : '', name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: iM >= 0 ? parseMonthDay_(v[i][iM]) : null, pc: String(iPc >= 0 ? v[i][iPc] : (iPh >= 0 ? v[i][iPh] : '') || '').trim(), sc: iSc >= 0 ? String(v[i][iSc] || '').trim() : '' });
   }
   return out;
 }
@@ -522,12 +523,15 @@ function classOpen_(m, n) { var t = parseClassMin_(m.time); return n.min >= t - 
 function attId_(date, m) { return 'c_' + date + '_' + m.name + '_' + parseClassMin_(m.time); }
 /* 회원명단 생월 칸이 적힌 회원이 생월자로 자동 송출됩니다 (송출 화면이 이번 달만 골라 보여 줌) */
 function birthdaysFromMembers_() {
-  return memberRows_().filter(function (m) { return m.birth; }).map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
+  /* 한 학생이 수업마다 여러 줄이어도 생월자는 1명: 같은 이름+영어 이름은 생월이 적힌 첫 줄만 씁니다 */
+  var seen = {};
+  return memberRows_().filter(function (m) { if (!m.birth) return false; var k = m.name + '|' + String(m.en).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; })
+    .map(function (m) { return { id: 'm' + m.row, name: m.name, en: m.en, month: m.birth.month, day: m.birth.day, auto: true }; });
 }
 function loadAll(token) {
   var u = who_(token), out = { ver: ver_(), user: { name: u.name, id: u.id, role: u.role }, acl: acl_() };
   Object.keys(TABS).forEach(function (c) {
-    var mu = menuOf_(c), hid = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rkd', 'smemo'].indexOf(c) >= 0 : (mu && lv_(u, mu) < 1) || (u.role === 'staff' && c === 'consults');
+    var mu = menuOf_(c), hid = u.role === 'screen' ? ['makeups', 'attendance', 'requests', 'books', 'consults', 'vehicles', 'rides', 'rkd', 'smemo'].indexOf(c) >= 0 : (mu && lv_(u, mu) < 1) || (u.role === 'staff' && c === 'consults');
     if (hid) { out[c] = []; return; }
     out[c] = u.role === 'screen' ? screenView_(c, readCol_(c)) : readCol_(c);
   });
@@ -548,7 +552,7 @@ function loadAll(token) {
     var mn = {}; mine.forEach(function (m) { mn[m.name] = 1; });
     out.requests = (out.requests || []).filter(function (r) { return r.uid === u.id || mn[r.target]; });
     out.smemo = (out.smemo || []).filter(function (r) { return mn[r.name]; });
-  } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time, tid: m.tid }; }) : [];
+  } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time, tid: m.tid, pc: m.pc, sc: m.sc }; }) : (lv_(u, 'vh') >= 1 && u.role !== 'screen' ? memberRows_().map(function (m) { return { name: m.name, en: m.en, pc: m.pc, sc: m.sc }; }) : []);
   return JSON.stringify(out);
 }
 function version(token) { who_(token); return ver_(); }
