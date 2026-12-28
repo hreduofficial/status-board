@@ -629,7 +629,7 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
     <p class="hint" style="margin:10px 0 0">상담 내용은 송출(로비 TV) 화면에는 나오지 않으며, 송출 계정과 지원팀에는 전달되지 않습니다.</p>
   </form></div>
   <div class="col" id="cRight"><section class="card" id="smCard">
-    <h2>학생별 메모 <span class="seg" id="smPer"><button data-p="week" class="on">주간</button><button data-p="month">월간</button></span></h2>
+    <h2>상담일지 <span class="seg" id="smPer"><button data-p="week" class="on">주간</button><button data-p="month">월간</button></span></h2>
     <div class="fields">
       <label class="f">상담월<input type="month" id="smWM"><input type="month" id="smMonth" hidden></label>
       <label class="f">재원생명<select id="smStu"></select></label>
@@ -1832,7 +1832,7 @@ $('#ptList').addEventListener('click',e=>{const b=e.target.closest('button[data-
   if(b.dataset.act==='pdel')return save([{col:'rkd',id,del:true}],`${r.name} 수상자에서 뺐습니다`);
   const done=b.dataset.act==='p1';if((r.done===true||r.done==='true')===done)return;
   save([{col:'rkd',id,obj:{...r,done,doneAt:done?today():''}}],done?`${r.name} 지급 완료`:`${r.name} 지급 예정으로 되돌렸습니다`)});
-/* 상담 화면을 열 때: 상담 날짜 = 오늘, 학생별 메모의 상담월·주간·일 = 오늘이 속한 곳 (한국 시간 기준 · 브라우저 시계) */
+/* 상담 화면을 열 때: 상담 날짜 = 오늘, 상담일지의 상담월·주간·일 = 오늘이 속한 곳 (한국 시간 기준 · 브라우저 시계) */
 function csOpenToday(){
   if(!S.cEdit&&!S.cSel&&$('#cDate'))$('#cDate').value=today();
   if($('#smWM')&&S.smP==='week'){const t=new Date(),th=new Date(t);th.setDate(t.getDate()-((t.getDay()+6)%7)+3);
