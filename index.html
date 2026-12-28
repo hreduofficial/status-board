@@ -430,6 +430,12 @@ body.pv .b-tools{display:none}
 
 .p-row .rm .tc{font-size:.85em;font-weight:700;color:var(--green);padding-left:0}
 
+/* 교육팀 출석+보강 동시 보기 */
+body.split #app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+body.split #app>.head{grid-column:1/-1}
+body.split #app>.wrap{grid-template-columns:minmax(0,1fr)!important;max-width:none}
+body.split.ro-mk [data-pane=mk]>.col:first-child{display:none}
+@media (max-width:920px){body.split #app{display:block}}
 #smWM{margin-bottom:6px}
 #smCard{flex:none!important;overflow:visible!important}#smCard .row{padding-bottom:4px}
 @media (min-width:921px){#app>.wrap[data-pane=cs]>.col:last-child{overflow-y:auto}#app>.wrap[data-pane=cs]>.col:last-child>.card{flex:none}#cListCard>.list{overflow:visible}}
@@ -1024,8 +1030,15 @@ function groups(arr,key,html,desc){const g={};arr.forEach(x=>(g[x[key]||'']=g[x[
 const segOn=(id,v,attr='f')=>$$(id+' button').forEach(b=>b.classList.toggle('on',b.dataset[attr]===v));
 
 /* 탭 */
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)});
-function setTab(t){S.tab=t;try{if(t==='cs')setTimeout(csOpenToday,0)}catch(e){}$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);try{localStorage.setItem('sb-tab',t)}catch(e){}}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab,true)});
+S.tabs=['nt'];
+/* 교육팀: 출석·보강 두 메뉴를 같이 켜면 화면을 반으로 나눔 (왼쪽 출석부 · 오른쪽 보강표) */
+function setTab(t,multi){let set=[t];
+  if(multi&&S.role==='staff'&&['att','mk'].includes(t)){const cur=S.tabs.filter(x=>['att','mk'].includes(x));
+    set=cur.length&&cur.length===S.tabs.length?(cur.includes(t)?(cur.length>1?cur.filter(x=>x!==t):cur):[...cur,t]):[t]}
+  set=['att','mk'].filter(x=>set.includes(x)).concat(set.filter(x=>!['att','mk'].includes(x)));
+  S.tabs=set;S.tab=set[0];try{if(S.tab==='cs')setTimeout(csOpenToday,0)}catch(e){}document.body.classList.toggle('split',set.length>1);
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',set.includes(b.dataset.tab)));$$('[data-pane]').forEach(p=>p.hidden=!set.includes(p.dataset.pane));try{localStorage.setItem('sb-tab',S.tab)}catch(e){}}
 
 /* 선택 버튼 */
 const roomBtns=sel=>roomList().map(r=>`<button type="button" class="room${sel===r?' on':''}" style="${B.roomSt(r)}" data-v="${esc(r)}">${esc(r)}</button>`).join('');
