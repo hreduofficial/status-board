@@ -1024,7 +1024,7 @@ const segOn=(id,v,attr='f')=>$$(id+' button').forEach(b=>b.classList.toggle('on'
 
 /* 탭 */
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)});
-function setTab(t){S.tab=t;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);try{localStorage.setItem('sb-tab',t)}catch(e){}}
+function setTab(t){S.tab=t;try{if(t==='cs')setTimeout(csOpenToday,0)}catch(e){}$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);try{localStorage.setItem('sb-tab',t)}catch(e){}}
 
 /* 선택 버튼 */
 const roomBtns=sel=>roomList().map(r=>`<button type="button" class="room${sel===r?' on':''}" style="${B.roomSt(r)}" data-v="${esc(r)}">${esc(r)}</button>`).join('');
@@ -1750,7 +1750,7 @@ function smFillDays(){const el=$('#smDay');if(S.smP!=='week'){el.innerHTML='';re
   const mon=smMonOf($('#smWeek').value),n=$('#smStu').value,cur=el.value,days=[];
   if(mon)for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);days.push(d)}
   const h='<option value="">상담일 선택</option>'+days.map(d=>{const v=ymd(d),has=n&&(D.smemo||[]).some(x=>x.id===smId(n,v));return `<option value="${v}">${d.getMonth()+1}/${d.getDate()} (${B.WD[d.getDay()]})${has?' ●':''}</option>`}).join('');
-  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;el.value=days.some(d=>ymd(d)===cur)?cur:''}}
+  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;el.value=days.some(d=>ymd(d)===cur)?cur:(days.some(d=>ymd(d)===today())?today():'')}}
 function renderSm(){
   if(!['admin','staff'].includes(S.role))return;
   const names=[...new Set((D.members||[]).map(m=>m.name))].sort((a,b)=>a.localeCompare(b,'ko')),cur=$('#smStu').value;
@@ -1768,6 +1768,12 @@ $('#smSave').onclick=()=>{const n=$('#smStu').value,k=smKey();if(!n)return toast
   const dy=smDayV(),id=smId(n,dy),old=(D.smemo||[]).find(x=>x.id===id),text=$('#smText').value.trim();if(S.smP==='week'&&!dy)return toast('상담일을 선택해 주세요');
   if(!text){if(old)return save([{col:'smemo',id,del:true}],'메모를 지웠습니다');return toast('메모 내용을 입력해 주세요')}
   save([{col:'smemo',id,obj:{name:n,period:S.smP,key:k,day:dy,text,who:($('#who').textContent||'').replace(/\s*님$/,''),tid:S.uid||'',at:Date.now()}}],n+' 상담 저장')};
+/* 상담 화면을 열 때: 상담 날짜 = 오늘, 학생별 메모의 상담월·주간·일 = 오늘이 속한 곳 (한국 시간 기준 · 브라우저 시계) */
+function csOpenToday(){
+  if(!S.cEdit&&!S.cSel&&$('#cDate'))$('#cDate').value=today();
+  if($('#smWM')&&S.smP==='week'){const t=new Date(),th=new Date(t);th.setDate(t.getDate()-((t.getDay()+6)%7)+3);
+    $('#smWM').value=th.getFullYear()+'-'+String(th.getMonth()+1).padStart(2,'0');smFillWeeks(isoWeek(t));$('#smDay').value='';$('#smDay').dataset.h='';smFillDays();smLoad()}
+}
 function renderAll(){renderSm();renderRk();renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
   $('#teachers').innerHTML=[...new Set([...(D.attendance||[]),...D.makeups,...D.requests].map(x=>x.teacher).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}
 const ACL_ROLES=[['admin','원장님'],['manager','팀장님'],['staff','교육팀'],['support','지원팀']],ACL_ITEMS=[['nt','공지'],['att','출석'],['mk','보강'],['vh','차량'],['bk','교재'],['cs','상담'],['rk','포인트']];
