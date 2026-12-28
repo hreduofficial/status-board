@@ -432,6 +432,14 @@ body.pv .b-tools{display:none}
 #smWM{margin-bottom:6px}
 #smCard{flex:none!important;overflow:visible!important}#smCard .row{padding-bottom:4px}
 @media (min-width:921px){#app>.wrap[data-pane=cs]>.col:last-child{overflow-y:auto}#app>.wrap[data-pane=cs]>.col:last-child>.card{flex:none}#cListCard>.list{overflow:visible}}
+
+.cs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.csc{background:#F6FAF8;border-radius:12px;padding:8px;min-width:0;border-top:4px solid var(--sc)}
+.csc[data-st=예정]{--sc:#12705F}.csc[data-st=진행중]{--sc:#E8892B}.csc[data-st=완료]{--sc:#3E7BDB}
+.csc>h3{margin:2px 0 8px;font-size:15px;color:var(--sc)}.csc>.list{max-height:60vh;overflow-y:auto;overscroll-behavior:contain}
+.csc li{display:block!important}.csc li .acts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.csc li .lt{margin-bottom:2px}
+#cFilter{display:none}
+@media (max-width:920px){.cs3{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -624,7 +632,7 @@ body.pv .b-tools{display:none}
   </section>
   <section class="card" id="cListCard">
     <h2><span id="cCount">상담 목록</span> <span class="seg" id="cFilter"><button data-f="all" class="on">전체</button><button data-f="예정">예정</button><button data-f="진행중">진행중</button><button data-f="완료">완료</button></span></h2>
-    <ul class="list" id="cList"></ul>
+    <div id="cList" class="cs3"></div>
   </section></div>
 </main>
 
@@ -1405,13 +1413,14 @@ function renderCs(){
     h+=`<button type="button" class="cs-d${ds===t?' today':''}${ds===S.cSel?' sel':''}" data-d="${ds}"><b>${d}</b>${l.length?`<span class="cs-dots">${l.slice(0,4).map(c=>`<i class="${c.status==='진행중'?'p':c.status==='완료'?'d':''}"></i>`).join('')}${l.length>4?'+'+(l.length-4):''}</span>`:''}</button>`}
   $('#cCal').innerHTML=h;
   let a=S.cSel?all.filter(c=>c.date===S.cSel):all.filter(c=>String(c.date).startsWith(pre));
-  if(S.cFilter!=='all')a=a.filter(c=>(c.status||'예정')===S.cFilter);
   a=a.slice().sort((x,z)=>String(x.date).localeCompare(z.date)||String(x.time||'').localeCompare(z.time||''));
   $('#cCount').textContent=(S.cSel?md(S.cSel)+' 상담':(mo+1)+'월 상담 목록')+' · '+a.length+'건';
-  $('#cList').innerHTML=a.length?a.map(c=>`<li data-id="${esc(c.id)}"><div class="lt" style="font-family:var(--f-ko);font-size:14px">${md(c.date)}<small>${esc(c.time||'')}</small></div>
-    <div class="lm"><b>${esc(c.name)}</b>${c.grade?` <span class="pill wait">${esc(c.grade)}</span>`:''}${c.type?` <span class="pill on">${esc(c.type)}</span>`:''} ${cPill(c.status)}${c.ntEnd===true?' <span class="pill done">알림 종료</span>':c.ntSnooze===true?' <span class="pill wait">1시간 전 재알림</span>':''}${c.memo?`<div class="meta" style="white-space:pre-wrap">${esc(c.memo)}</div>`:''}</div>
-    <div class="acts">${c.ntEnd===true||c.ntSnooze===true?'<button class="btn sm primary" data-act="re">알림 다시 켜기</button>':''}${CST.filter(x=>x!==(c.status||'예정')).map(x=>`<button class="btn sm" data-act="st" data-s="${x}">${x}</button>`).join('')}<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button></div></li>`).join('')
-    :'<li class="empty" style="display:block">해당하는 상담이 없습니다</li>';
+  const liH=c=>`<li data-id="${esc(c.id)}"><div class="lt" style="font-family:var(--f-ko);font-size:14px">${md(c.date)}<small>${esc(c.time||'')}</small></div>
+    <div class="lm"><b>${esc(c.name)}</b>${c.grade?` <span class="pill wait">${esc(c.grade)}</span>`:''}${c.type?` <span class="pill on">${esc(c.type)}</span>`:''}${c.ntEnd===true?' <span class="pill done">알림 종료</span>':c.ntSnooze===true?' <span class="pill wait">1시간 전 재알림</span>':''}${c.memo?`<div class="meta" style="white-space:pre-wrap">${esc(c.memo)}</div>`:''}</div>
+    <div class="acts">${c.ntEnd===true||c.ntSnooze===true?'<button class="btn sm primary" data-act="re">알림 다시 켜기</button>':''}${CST.filter(x=>x!==(c.status||'예정')).map(x=>`<button class="btn sm" data-act="st" data-s="${x}">${x}</button>`).join('')}<button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button></div></li>`;
+  /* 왼쪽부터 상담예정 · 상담진행중 · 상담완료 3칸으로 한눈에 */
+  $('#cList').innerHTML=[['예정','상담예정'],['진행중','상담진행중'],['완료','상담완료']].map(([st,lb])=>{const g=a.filter(c=>(c.status||'예정')===st);
+    return `<div class="csc" data-st="${st}"><h3>${lb} · ${g.length}건</h3><ul class="list">${g.length?g.map(liH).join(''):'<li class="empty" style="display:block">해당하는 상담이 없습니다</li>'}</ul></div>`}).join('');
   const n=all.filter(c=>c.date<=t&&(c.status||'예정')!=='완료'&&c.date===t).length;
   const bd=$('#csBadge');bd.hidden=!n;bd.textContent=n;
 }
