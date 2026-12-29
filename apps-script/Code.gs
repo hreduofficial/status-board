@@ -32,7 +32,8 @@ var LABELS = {
   id: '번호', date: '날짜', time: '시간', name: '이름', en: '영어 이름', grade: '학년', type: '구분', room: '강의실',
   teacher: '담당', memo: '메모', absDate: '결석일', dur: '소요 시간(분)', reason: '사유', title: '제목', body: '내용', start: '시작일', end: '종료일',
   important: '중요', hidden: '숨김', scope: '범위', bus: '차량', kind: '변동 구분', text: '내용', month: '월', day: '일',
-  src: '등록 구분', birth: '생년월일', status: '상태', makeupId: '연결된 보강', createdAt: '만든 때', updatedAt: '고친 때', by: '입력한 사람'
+  src: '등록 구분', birth: '생년월일', status: '상태', makeupId: '연결된 보강', createdAt: '만든 때', updatedAt: '고친 때', by: '입력한 사람',
+  cls: '반', target: '학생', need: '배부 예정일', apBy: '결재한 사람', apAt: '결재한 때'
 };
 var SESSION_DAYS = 30;
 var SCREEN_SESSION_DAYS = 3650;   /* 송출 계정(로비 TV)은 사실상 로그아웃되지 않게 10년 */
@@ -505,12 +506,12 @@ function parseBirth_(t) {
 function memberRows_() {
   var s = SpreadsheetApp.getActive().getSheetByName(MEMBERS); if (!s || s.getLastRow() < 2) return [];
   var v = s.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim(); });
-  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iM = h.indexOf('생월'), iT = h.indexOf('담당 아이디'), iD = h.indexOf('요일'), iH = h.indexOf('수업 시간'), iPc = h.indexOf('학부모 연락처'), iSc = h.indexOf('학생 연락처'), iPh = h.indexOf('연락처');
+  var iN = h.indexOf('이름'), iE = h.indexOf('영어 이름'), iA = h.indexOf('연령'), iM = h.indexOf('생월'), iT = h.indexOf('담당 아이디'), iD = h.indexOf('요일'), iH = h.indexOf('수업 시간'), iPc = h.indexOf('학부모 연락처'), iSc = h.indexOf('학생 연락처'), iPh = h.indexOf('연락처'), iCl = h.indexOf('클래스'); if (iCl < 0) iCl = h.indexOf('반');
   if (iN < 0) iN = 0; if (iE < 0) iE = 1; if (iA < 0) iA = 2;
   var out = [];
   for (var i = 1; i < v.length; i++) {
     var name = String(v[i][iN] || '').trim(); if (!name) continue;
-    out.push({ row: i + 1, tid: iT >= 0 ? String(v[i][iT] || '').trim() : '', days: iD >= 0 ? String(v[i][iD] || '').trim() : '', time: iH >= 0 ? String(v[i][iH] || '').trim() : '', name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: iM >= 0 ? parseMonthDay_(v[i][iM]) : null, pc: String(iPc >= 0 ? v[i][iPc] : (iPh >= 0 ? v[i][iPh] : '') || '').trim(), sc: iSc >= 0 ? String(v[i][iSc] || '').trim() : '' });
+    out.push({ row: i + 1, tid: iT >= 0 ? String(v[i][iT] || '').trim() : '', days: iD >= 0 ? String(v[i][iD] || '').trim() : '', time: iH >= 0 ? String(v[i][iH] || '').trim() : '', name: name, en: String(v[i][iE] || '').trim(), age: String(v[i][iA] || '').trim(), birth: iM >= 0 ? parseMonthDay_(v[i][iM]) : null, pc: String(iPc >= 0 ? v[i][iPc] : (iPh >= 0 ? v[i][iPh] : '') || '').trim(), sc: iSc >= 0 ? String(v[i][iSc] || '').trim() : '', cls: iCl >= 0 ? String(v[i][iCl] || '').trim() : '' });
   }
   return out;
 }
@@ -560,14 +561,14 @@ function loadAll(token) {
   if (u.role === 'staff') {
     /* 선생님: 내 학생(오늘 수업)과 그 출석 기록만 */
     var mine = myStudents_(u), n0 = nowInfo_(), ids = {};
-    out.members = mine.map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time }; });
+    out.members = mine.map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time, cls: m.cls }; });
     mine.forEach(function (m) { ids[attId_(n0.date, m)] = 1; });
     out.attendance = (out.attendance || []).filter(function (a) { return ids[a.id]; });
     /* 교재 요청·학생 메모도 내 담당 학생 것만 */
     var mn = {}; mine.forEach(function (m) { mn[m.name] = 1; });
     out.requests = (out.requests || []).filter(function (r) { return r.uid === u.id || mn[r.target]; });
     out.smemo = (out.smemo || []).filter(function (r) { return mn[r.name]; });
-  } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time, tid: m.tid, pc: m.pc, sc: m.sc }; }) : (lv_(u, 'vh') >= 1 && u.role !== 'screen' ? memberRows_().map(function (m) { return { name: m.name, en: m.en, pc: m.pc, sc: m.sc }; }) : []);
+  } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time, tid: m.tid, pc: m.pc, sc: m.sc, cls: m.cls }; }) : (lv_(u, 'vh') >= 1 && u.role !== 'screen' ? memberRows_().map(function (m) { return { name: m.name, en: m.en, pc: m.pc, sc: m.sc }; }) : []);
   return JSON.stringify(out);
 }
 function version(token) { who_(token); return ver_(); }
@@ -677,6 +678,15 @@ function writeOps(token, opsJson) {
         o.obj = { name: nm, period: per, key: key, text: String(v.text || '').slice(0, 1000), tid: u.id, who: u.name, at: Date.now() };
       });
     }
+    /* 교재 결재: 상태는 정해진 값만, 확인·취소·재고부족은 누른 사람과 시간을 서버가 기록 */
+    ops.forEach(function (o) {
+      if (o.col !== 'requests' || o.del || !o.obj) return;
+      var st = String(o.obj.status || 'req');
+      if (['req', 'ok', 'cancel', 'short', 'ordered', 'done'].indexOf(st) < 0) throw new Error('결재 상태 값이 올바르지 않습니다');
+      o.obj.status = st;
+      if (st === 'req') { o.obj.apBy = ''; o.obj.apAt = ''; }
+      else if (st === 'ok' || st === 'cancel' || st === 'short') { o.obj.apBy = u.name; o.obj.apAt = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); }
+    });
     var by = {}; ops.forEach(function (o) { (by[o.col] = by[o.col] || []).push(o); });
     Object.keys(by).forEach(function (c) {
       var rows = readCol_(c);
