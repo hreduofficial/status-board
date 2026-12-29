@@ -656,7 +656,7 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
     <h2>상담일지 <span class="seg" id="smPer"><button data-p="week" class="on">주간</button><button data-p="month">월간</button></span></h2>
     <div class="fields">
       <label class="f">상담월<input type="month" id="smWM"><input type="month" id="smMonth" hidden></label>
-      <label class="f">재원생명<select id="smStu"></select></label>
+      <label class="f">담당학생명<select id="smStu"></select></label>
       <label class="f" id="smWkL">상담주간<select id="smWeek"></select></label>
       <label class="f" id="smDayL">상담일<select id="smDay"></select></label>
       <label class="f full">상담내용<textarea id="smText" rows="4" maxlength="1000" placeholder="예) 이번 주 발화 활동 적극적 · 단어 시험 80점"></textarea></label>
@@ -1850,7 +1850,7 @@ function smFillDays(){const el=$('#smDay');if(S.smP!=='week'){el.innerHTML='';re
 function renderSm(){
   if(!['admin','staff'].includes(S.role))return;
   const names=[...new Set((D.members||[]).map(m=>m.name))].sort((a,b)=>a.localeCompare(b,'ko')),cur=$('#smStu').value;
-  const en={};(D.members||[]).forEach(m=>{if(m.en&&!en[m.name])en[m.name]=m.en});const h='<option value="">재원생 선택</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}${en[n]?' · '+esc(en[n]):''}</option>`).join('');
+  const en={};(D.members||[]).forEach(m=>{if(m.en&&!en[m.name])en[m.name]=m.en});const h='<option value="">담당학생 선택</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}${en[n]?' · '+esc(en[n]):''}</option>`).join('');
   if($('#smStu').dataset.h!==h){$('#smStu').innerHTML=h;$('#smStu').dataset.h=h;$('#smStu').value=names.includes(cur)?cur:''}
   smFillDays();const k=smKey(),rows=(D.smemo||[]).filter(x=>x.period===S.smP&&x.key===k).sort((a,b)=>String(a.day||'').localeCompare(String(b.day||''))||String(a.name).localeCompare(String(b.name),'ko'));
   $('#smList').innerHTML=rows.length?rows.map(r=>`<li class="sm-it" data-n="${esc(r.name)}"${r.day?` data-d="${esc(r.day)}"`:''}><div class="lm"><b>${esc(r.name)}</b>${r.day?` <span class="pill wait">${esc(md(r.day))}</span>`:''}${r.who?` <span class="hint">${esc(r.who)}</span>`:''}<div class="meta"><span class="why" style="white-space:pre-wrap">${esc(r.text||'')}</span></div></div></li>`).join(''):'<li class="empty" style="display:block">이 기간에 쓴 메모가 없습니다</li>';
@@ -1905,6 +1905,34 @@ function csOpenToday(){
   if($('#smWM')&&S.smP==='week'){const t=new Date(),th=new Date(t);th.setDate(t.getDate()-((t.getDay()+6)%7)+3);
     $('#smWM').value=th.getFullYear()+'-'+String(th.getMonth()+1).padStart(2,'0');smFillWeeks(isoWeek(t));$('#smDay').value='';$('#smDay').dataset.h='';smFillDays();smLoad()}
 }
+
+/* ---------- 교육팀(원어민 선생님) 화면: 한글 옆에 영어 함께 표시 ---------- */
+const ENG_MAP={"로그아웃": "Logout", "공지": "Notice", "출석": "Attendance", "보강": "Makeup", "교재": "Books", "상담": "Counseling", "차량": "Vehicle", "불러오는 중…": "Loading…", "닫기": "Close", "취소": "Cancel", "등록": "Add", "저장": "Save", "삭제": "Delete", "수정": "Edit", "선택": "Select", "전체": "All", "오늘": "Today", "이번 주": "This week", "예정": "Upcoming", "완료": "Done", "없음": "None", "날짜": "Date", "시간": "Time", "메모": "Memo", "제목": "Title", "내용": "Content", "학년": "Grade", "영어 이름": "English name", "학생 이름": "Student name", "담당 선생님": "Teacher", "강의실": "Room", "구분": "Type", "상담일지": "Counseling Log", "주간": "Weekly", "월간": "Monthly", "상담월": "Month", "상담주간": "Week", "상담일": "Day", "담당학생명": "My Student", "담당학생 선택": "Select a student", "상담일 선택": "Select a day", "상담내용": "Notes", "상담 저장": "Save", "이 기간에 쓴 메모가 없습니다": "No notes in this period", "저장된 메모를 불러왔습니다": "Saved note loaded", "일": "Sun", "월": "Mon", "화": "Tue", "수": "Wed", "목": "Thu", "금": "Fri", "토": "Sat", "날짜를 누르면 그날 상담만 보입니다 (다시 누르면 해제) ·": "Tap a date to see that day only (tap again to clear) ·", "상담예정": "Scheduled", "상담진행중": "In progress", "상담완료": "Completed", "상담 일정 등록": "Add Counseling Schedule", "상담 날짜": "Date", "학생(또는 학부모) 이름": "Student (or parent) name", "상담 유형": "Type", "입학상담": "Admission", "학습상담": "Learning", "성적·진도상담": "Grades / Progress", "재원상담": "Enrolled student", "퇴원상담": "Withdrawal", "진행 상태": "Status", "진행중": "In progress", "상담 내용 메모": "Counseling notes", "보강 일정": "Makeup Schedule", "보강 등록": "Add Makeup", "보강 완료": "Makeup done", "되돌리기": "Undo", "취소 확정": "Confirm cancel", "취소 되돌리기": "Undo cancel", "일정 변경": "Reschedule", "변경 저장": "Save change", "결석 날짜": "Absence date", "보강 날짜": "Makeup date", "보강 시작 시간": "Start time", "추후 입력": "Enter later", "보강 소요 Time": "Duration", "보강 사유 (송출 화면에는 나오지 않음)": "Reason (not shown on lobby screen)", "기타": "Other", "메모 (송출 화면에는 나오지 않음)": "Memo (not shown on lobby screen)", "교실: 전체": "Room: All", "선생님: 전체": "Teacher: All", "해당하는 보강이 없습니다": "No makeups found", "추가하기": "Add", "삭제하기": "Remove", "선생님 전체": "All teachers", "출석 현황": "Attendance Status", "선생님별 출석 현황": "Attendance by Teacher", "보강 미정": "Makeup TBD", "해당하는 학생이 없습니다": "No matching students", "확인보강요청": "Makeup request", "출석 등록": "Add Attendance", "지각": "Late", "병결": "Sick", "여행": "Trip", "확인필요": "Check needed", "결석": "Absent", "수업 선택": "Select class", "수업 시간 선택": "Select class time", "수업 시간을 고르면 그 시간 학생이 나옵니다": "Pick a class time to list its students", "등록하기": "Add", "교재 고르기": "Choose Books", "눌러서 담고 수량을 정하세요": "Tap to add and set quantity", "담기": "Add", "교재 요청": "Book Request", "공지 목록": "Notice List", "등록된 공지가 없습니다": "No notices", "이달의 생월자": "This Month's Birthdays", "이번 달": "This month", "선생님·지원팀 계정은 공지를 열람만 할 수 있습니다.": "Teacher and support accounts can only read notices.", "호차별 운행 스케줄": "Vehicle Schedule", "호차 전체": "All buses", "승차": "Pick-up", "하차": "Drop-off", "차량 변동 일정": "Vehicle Changes", "예) 이번 주 발화 활동 적극적 · 단어 시험 80점": "e.g. Active in speaking this week · Vocab test 80"};
+const ENG_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],ENG_WD={일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'};
+function engOf(t){
+  if(ENG_MAP[t])return ENG_MAP[t];let m;
+  if(m=t.match(/^(\d{1,2})\/(\d{1,2}) \(([일월화수목금토])\)$/))return ENG_WD[m[3]];
+  if(m=t.match(/^(\d{1,2})월 (\d)주차 \((.+)\)$/))return ENG_MON[+m[1]-1]+' Week '+m[2];
+  if(m=t.match(/^(\d{4})년 (\d{1,2})월 상담 일정$/))return ENG_MON[+m[2]-1]+' '+m[1]+' Schedule';
+  if(m=t.match(/^(\d{4})년 (\d{1,2})월$/))return ENG_MON[+m[2]-1]+' '+m[1];
+  if(m=t.match(/^(\d{1,2})월 상담 목록 · (\d+)건$/))return ENG_MON[+m[1]-1]+' counseling list · '+m[2];
+  if(m=t.match(/^(상담예정|상담진행중|상담완료) · (\d+)건$/))return ENG_MAP[m[1]]+' · '+m[2];
+  if(m=t.match(/^(\d+)월 생월자 (\d+)명 · 전체 (\d+)명$/))return ENG_MON[+m[1]-1]+' birthdays '+m[2]+' · total '+m[3];
+  if(m=t.match(/^오늘 · (\d{1,2})\/(\d{1,2}) \(([일월화수목금토])\) · (\d+)$/))return 'Today · '+ENG_WD[m[3]];
+  if(/^(.+) 선생님$/.test(t))return 'Teacher';
+  if(m=t.match(/^(\d+)분$/))return 'min';
+  if(m=t.match(/^내일 · (\d{1,2})\/(\d{1,2}) \(([일월화수목금토])\) · (\d+)$/))return 'Tomorrow · '+ENG_WD[m[3]];
+  if(m=t.match(/^어제 · (\d{1,2})\/(\d{1,2}) \(([일월화수목금토])\) · (\d+)$/))return 'Yesterday · '+ENG_WD[m[3]];
+  return null}
+function engTranslate(root){
+  if(!document.body.classList.contains('role-staff'))return;
+  const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const pn=n.parentNode&&n.parentNode.tagName;return pn==='SCRIPT'||pn==='STYLE'||pn==='TEXTAREA'?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+  const list=[];let n;while(n=w.nextNode())list.push(n);
+  list.forEach(n=>{const raw=n.nodeValue,t=raw.trim();if(!t||!/[가-힣]/.test(t))return;const e=engOf(t);if(!e)return;n.nodeValue=raw.replace(t,t+' '+e)});
+  (root||document.body).querySelectorAll('[placeholder],[title]').forEach(el=>['placeholder','title'].forEach(a=>{const t=el.getAttribute(a);if(!t||!/[가-힣]/.test(t)||/[A-Za-z]/.test(t))return;const e=ENG_MAP[t];if(e)el.setAttribute(a,t+' / '+e)}))}
+let engTimer=0;
+new MutationObserver(()=>{if(engTimer)return;engTimer=setTimeout(()=>{engTimer=0;try{engTranslate()}catch(e){}},60)}).observe(document.body,{childList:true,subtree:true,characterData:true});
+
 function renderAll(){renderSm();renderRk();renderPt();renderBd();renderAtt();renderMk();renderNt();renderVh();renderCs();window.bkRender&&window.bkRender();
   $('#teachers').innerHTML=[...new Set([...(D.attendance||[]),...D.makeups,...D.requests].map(x=>x.teacher).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}
 const ACL_ROLES=[['admin','원장님'],['manager','팀장님'],['staff','교육팀'],['support','지원팀']],ACL_ITEMS=[['nt','공지'],['att','출석'],['mk','보강'],['vh','차량'],['bk','교재'],['cs','상담'],['rk','포인트']];
