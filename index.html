@@ -739,8 +739,8 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
           <div class="row" style="align-items:center;gap:10px"><img id="bImgPrev" class="bimg" alt="" hidden style="margin:0"><button class="btn sm" type="button" id="bImgBtn">교재이미지 첨부</button><button class="btn sm" type="button" id="bImgDel" hidden>이미지 빼기</button><input type="file" id="bImgFile" accept="image/*" hidden></div></div>
         <div class="row" style="margin-top:10px"><button class="btn primary" type="submit" id="bSubmit">교재목록에 넣기</button><button class="btn" type="button" id="bCancel" hidden>취소</button></div>
       </form>
-      <label class="f" style="margin-top:14px">여러 권 한 번에 넣기 (한 줄에 하나씩 · 분류 / 교재명 / 단가)
-        <textarea id="bBulk" rows="4" placeholder="파닉스 / Phonics Kids 3 / 13000&#10;리딩 / Reading Town 2 워크북 / 15000&#10;틴즈 / Grammar Inside 1"></textarea></label>
+      <label class="f" style="margin-top:14px">교재 목록 리스트 (한 줄에 하나씩 · 분류 / 교재명 / 금액)
+        <textarea id="bBulk" rows="8" placeholder="틴즈1 / T1 R / 33000&#10;틴즈1 / T1 O / 33000&#10;파닉스 / Phonics Kids 3 / 13000"></textarea></label>
       <div class="row" style="margin-top:8px"><button class="btn" type="button" id="bPresetBtn">링키·토플 기본 교재 목록 채우기</button><button class="btn primary" type="button" id="bBulkBtn">한 번에 추가</button></div><p class="hint" style="margin:6px 0 0">기본 목록을 채운 뒤 내용을 확인하고 '한 번에 추가'를 누르세요. 이미 있는 교재(분류·이름이 같은 것)는 건너뜁니다.</p>
       <ul class="list" id="bList" style="margin-top:8px"></ul>
       <datalist id="bCatList"></datalist>
