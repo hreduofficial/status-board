@@ -742,6 +742,13 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
       </form>
       <label class="f" style="margin-top:14px">교재 목록 리스트 (한 줄에 하나씩 · 분류 / 교재명 / 금액)
         <textarea id="bBulk" rows="8" placeholder="틴즈1 / T1 R / 33000&#10;틴즈1 / T1 O / 33000&#10;파닉스 / Phonics Kids 3 / 13000"></textarea></label>
+      <div id="bRaise" style="border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-top:14px">
+        <b style="display:block;margin-bottom:6px">금액 일괄 올리기</b>
+        <p class="hint" style="margin:0 0 8px">아래에서 <b>회색으로 꺼진 분류는 제외</b>됩니다(처음엔 Stage가 제외). 금액이 0원인 교재는 바꾸지 않습니다. 분류 버튼을 눌러 제외 여부를 바꿀 수 있습니다.</p>
+        <div id="bRaiseCats" class="seg" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+        <div class="row" style="align-items:center;gap:8px"><label class="f" style="margin:0">올릴 금액(원)<input id="bRaiseAmt" inputmode="numeric" maxlength="6" value="2000" style="width:110px"></label><button class="btn primary" type="button" id="bRaiseBtn">일괄 올리기</button></div>
+        <p class="hint" id="bRaiseInfo" style="margin:6px 0 0"></p>
+      </div>
       <ul class="list" id="bList" style="margin-top:8px"></ul>
       <datalist id="bCatList"></datalist>
     </details>
@@ -1669,6 +1676,7 @@ function renderShop(){
   $('#bList').innerHTML=all.map(b=>`<li data-id="${esc(b.id)}"><input type="checkbox" class="bsel" data-id="${esc(b.id)}" ${SB.bSel.has(b.id)?'checked':''} aria-label="선택" style="width:18px;height:18px;flex:none"><div class="lt" style="font-size:12px;font-family:var(--f-ko)">${esc(b.cat||'기타')}</div><div class="lm">${b.img?`<img class="bimg sm" src="${esc(b.img)}" alt="">`:''}<b>${esc(b.name)}</b>${b.price?` <span class="hint">${won(b.price)}</span>`:''}</div>
     <div class="acts"><button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button></div></li>`).join('');
   $('#bCatList').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+  bRaiseRender();
   if(adm()&&!all.length&&!SB.bPre&&!$('#bBulk').value.trim()){SB.bPre=1;$('#bBulk').value=BOOK_PRESET;$('#bBulk').rows=12}
   renderCart();
 }
@@ -1721,6 +1729,16 @@ $('#bImgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 function resetB(){SB.bEdit=null;SB.bImg=undefined;bImgShow('');$('#bForm').reset();$('#bSubmit').textContent='교재목록에 넣기';$('#bCancel').hidden=true}
 $('#bCancel').onclick=resetB;
 const price=v=>+String(v||'').replace(/[^\d]/g,'')||0;
+const bRs={ex:new Set(),seen:new Set()};
+function bRaisePick(){const amt=+String($('#bRaiseAmt').value||'').replace(/[^\d]/g,'')||0,L=(D.books||[]).filter(b=>(+b.price||0)>0&&!bRs.ex.has(b.cat||'기타'));return {amt,L}}
+function bRaiseRender(){const cs=[...new Set((D.books||[]).map(b=>b.cat||'기타'))];
+  cs.forEach(c=>{if(!bRs.seen.has(c)){bRs.seen.add(c);if(/^stage/i.test(c))bRs.ex.add(c)}});
+  $('#bRaiseCats').innerHTML=cs.map(c=>`<button type="button" class="${bRs.ex.has(c)?'':'on'}" data-v="${esc(c)}">${esc(c)}</button>`).join('')||'<span class="hint">등록된 교재가 없습니다</span>';
+  const {amt,L}=bRaisePick();$('#bRaiseInfo').textContent=`올릴 대상 ${L.length}권 · 권당 +${amt.toLocaleString('ko-KR')}원`}
+$('#bRaiseCats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.v;bRs.ex.has(c)?bRs.ex.delete(c):bRs.ex.add(c);bRaiseRender()});
+$('#bRaiseAmt').addEventListener('input',bRaiseRender);
+$('#bRaiseBtn').onclick=function(){if(!adm())return toast('교재 금액은 원장님·팀장님만 바꿀 수 있습니다');const {amt,L}=bRaisePick();if(!amt||!L.length)return toast('올릴 금액과 대상 교재를 확인해 주세요');
+  arm(this,`정말 ${L.length}권 +${amt.toLocaleString('ko-KR')}원`,()=>save(L.map(b=>({col:'books',id:b.id,obj:{...b,price:(+b.price||0)+amt}})),`${L.length}권의 금액을 ${amt.toLocaleString('ko-KR')}원씩 올렸습니다`))};
 $('#bForm').addEventListener('submit',e=>{e.preventDefault();if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');
   if(!SB.bEdit&&!$('#bName').value.trim()&&$('#bBulk').value.trim())return bBulkRun();
   const rec={cat:$('#bCat').value.trim(),name:$('#bName').value.trim(),price:price($('#bPrice').value)};
