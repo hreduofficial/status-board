@@ -638,6 +638,17 @@ function writeOps(token, opsJson) {
         });
       });
     }
+    /* 선생님 상담일지: 내 담당 학생 것만 저장·삭제 */
+    if (u.role === 'staff' && ops.some(function (o) { return o.col === 'smemo'; })) {
+      var mineM = {}; myStudents_(u).forEach(function (m) { mineM[m.name] = 1; });
+      var exM = null;
+      ops.forEach(function (o) {
+        if (o.col !== 'smemo') return;
+        var nm = o.obj && o.obj.name;
+        if (o.del) { exM = exM || readCol_('smemo'); exM.forEach(function (r) { if (r.id === String(o.id)) nm = r.name; }); }
+        if (!nm || !mineM[nm]) throw new Error('내 담당 학생의 상담일지만 저장할 수 있습니다');
+      });
+    }
     /* 교재 요청(선생님): 내 담당 학생 앞으로 새 요청 · 내가 올린 '요청' 상태 건 수정·취소만 가능 (상태 변경·남의 요청 불가). 팀장님은 원장님과 같음 */
     if (u.role === 'staff' && ops.some(function (o) { return o.col === 'requests'; })) {
       var rq = readCol_('requests'), mineR = null;
