@@ -736,7 +736,7 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
           <label class="f full">교재명<input id="bName" required maxlength="40" placeholder="예) Reading Town 2 워크북"></label>
         </div>
         <div class="f full" style="margin-top:10px"><span>표지 이미지 (선택 · 크기는 자동으로 줄어듭니다)</span>
-          <div class="row" style="align-items:center;gap:10px"><img id="bImgPrev" class="bimg" alt="" hidden style="margin:0"><button class="btn sm" type="button" id="bImgBtn">이미지 고르기</button><button class="btn sm" type="button" id="bImgDel" hidden>이미지 빼기</button><input type="file" id="bImgFile" accept="image/*" hidden></div></div>
+          <div class="row" style="align-items:center;gap:10px"><img id="bImgPrev" class="bimg" alt="" hidden style="margin:0"><button class="btn sm" type="button" id="bImgBtn">교재이미지 첨부</button><button class="btn sm" type="button" id="bImgDel" hidden>이미지 빼기</button><input type="file" id="bImgFile" accept="image/*" hidden></div></div>
         <div class="row" style="margin-top:10px"><button class="btn primary" type="submit" id="bSubmit">교재목록에 넣기</button><button class="btn" type="button" id="bCancel" hidden>취소</button></div>
       </form>
       <label class="f" style="margin-top:14px">여러 권 한 번에 넣기 (한 줄에 하나씩 · 분류 / 교재명 / 단가)
@@ -1693,7 +1693,7 @@ $('#kSend').onclick=()=>{const ids=Object.keys(cart);if(!ids.length)return toast
 };
 function endREdit(){SB.rEdit=null;$('#kCancelEdit').hidden=true}
 $('#kCancelEdit').onclick=()=>{endREdit();cart={};saveCart();$('#rNeed').value='';$('#rMemo').value='';renderShop()};
-function bImgShow(u){const p=$('#bImgPrev');p.hidden=!u;if(u)p.src=u;$('#bImgDel').hidden=!u;$('#bImgBtn').textContent=u?'이미지 바꾸기':'이미지 고르기'}
+function bImgShow(u){const p=$('#bImgPrev');p.hidden=!u;if(u)p.src=u;$('#bImgDel').hidden=!u;$('#bImgBtn').textContent=u?'이미지 바꾸기':'교재이미지 첨부'}
 $('#bImgBtn').onclick=()=>$('#bImgFile').click();
 $('#bImgDel').onclick=()=>{SB.bImg='';bImgShow('')};
 $('#bImgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('이미지 파일을 골라 주세요');
