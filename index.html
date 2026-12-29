@@ -112,6 +112,7 @@ textarea{resize:vertical;width:100%}
 .pill.internal{background:#E7E9F7;color:#2E3A87}
 .pill.wait,.pill.ordered{background:#FFF4D6;color:#9A6B00}
 .pill.req{background:#FDE7EF;color:#B3264F}
+.pill.cancel{background:#ECECEC;color:#666}.pill.short{background:#FFE9D6;color:#B45309}.pill.ok{background:#DDF3E4;color:#1F7A43}
 .pill.end,.pill.off,.pill.done{background:#E4E9E8;color:var(--muted)}
 .pill.imp{background:var(--pink);color:#fff}
 .ab{display:inline-block;font-weight:800;padding:.25em .8em;border-radius:999px;white-space:nowrap;font-size:12px}
@@ -401,6 +402,7 @@ body.big #app{display:none}
   #app>.wrap>.col{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;gap:14px}
   #app>.wrap>.col:last-child{overflow:hidden}
   #app>.wrap>.col:last-child>.card{flex:1;min-height:0;display:flex;flex-direction:column}
+  #app>.wrap[data-pane=bk]>.col:last-child{overflow-y:auto}#app>.wrap[data-pane=bk]>.col:last-child>.card{flex:none;min-height:auto;display:block}#app>.wrap[data-pane=bk]>.col:last-child>.card>.list{overflow:visible}
   #app>.wrap>.col:last-child>#aBoard{flex:3 1 0}#app>.wrap>.col:last-child>#aAdm{flex:2 1 0}
   #abList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
   #app>.wrap>.col:last-child>.card>.list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
@@ -751,15 +753,21 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
       <h2>장바구니 <span class="pill on" id="kCount">0권</span></h2>
       <ul class="clist" id="kList"></ul>
       <div class="fields" style="margin-top:12px">
-        <label class="f">요청 선생님<input id="rTeacher" maxlength="20" placeholder="예) Jenny"></label>
-        <label class="f"><span id="rTargetL">반 또는 학생</span><input id="rTarget" maxlength="30" placeholder="예) Galaxy 반"><select id="rTargetSel" hidden></select></label>
-        <label class="f">필요한 날짜<input id="rNeed" type="date"></label>
-        <label class="f">메모<input id="rMemo" maxlength="80" placeholder="예) 음원 CD 포함"></label>
+        <label class="f">요청 선생님<input id="rTeacher" maxlength="20" readonly style="background:#F2F5F4"></label>
+        <label class="f">반 선택<select id="rClass"></select></label>
+        <label class="f">학생 선택<select id="rStu"></select></label>
+        <label class="f">배부 예정일<input id="rNeed" type="date"></label>
+        <label class="f full">메모<input id="rMemo" maxlength="80" placeholder="예) 음원 CD 포함"></label>
       </div>
-      <div class="row" style="margin-top:14px"><button class="btn primary" id="kSend" style="flex:1">원장님께 요청하기</button><button class="btn" id="kCancelEdit" hidden>수정 취소</button><button class="btn" id="kClear">비우기</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="kAdd" style="flex:1">장바구니에 담기</button></div>
+    </section>
+    <section class="card" id="bagCard">
+      <h2>장바구니 담은 교재 <span class="pill on" id="bagCount">0권</span></h2>
+      <ul class="clist" id="bagList"></ul>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="kSend" style="flex:1">교재결재넣기</button><button class="btn" id="kClear">장바구니 모두 비우기</button></div>
     </section>
     <section class="card">
-      <h2>주문 현황 <span class="seg" id="rFilter"><button data-f="open" class="on">진행 중</button><button data-f="done">도착</button><button data-f="all">전체</button></span></h2>
+      <h2>교재 결재 요청 현황 <span class="seg" id="rFilter"><button data-f="open" class="on">결재중</button><button data-f="ok">확인</button><button data-f="cancel">취소</button><button data-f="short">재고부족</button><button data-f="all">전체</button></span></h2>
       <ul class="list" id="rList"></ul>
     </section>
   </div>
@@ -975,7 +983,7 @@ const todayVehicles=arr=>{const n=new Date();if(n.getHours()===0&&n.getMinutes()
 const vkClass=k=>/여부|운행 없음/.test(k)?'stop':/시간/.test(k)?'time':/장소|노선/.test(k)?'route':'etc';
 
 /* 교재 요청 */
-const REQ_ST={req:'요청',ordered:'주문함',done:'도착'};
+const REQ_ST={req:'결재중',ok:'확인',cancel:'취소',short:'재고부족',ordered:'주문함',done:'도착'};
 function boardRequests(arr){const old=ymd(addDays(new Date(),-7)),o={req:0,ordered:1,done:2};
   return arr.filter(r=>r.status!=='done'||(r.doneAt||'')>=old).sort((a,b)=>o[a.status||'req']-o[b.status||'req']||(a.need||'9999').localeCompare(b.need||'9999'))}
 
@@ -1643,7 +1651,8 @@ $('#bdFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 const SB={rFilter:'open',bCat:'',bEdit:null,bImg:undefined},adm=()=>S.role==='admin'||S.role==='manager';
 const won=n=>n?(+n).toLocaleString('ko-KR')+'원':'';
 let cart={};try{cart=JSON.parse(localStorage.getItem('sb-cart')||'{}')||{}}catch(e){}
-try{$('#rTeacher').value=localStorage.getItem('sb-teacher')||''}catch(e){}
+let bag=[];try{bag=JSON.parse(localStorage.getItem('sb-bag')||'[]')||[]}catch(e){}
+const saveBag=()=>{try{localStorage.setItem('sb-bag',JSON.stringify(bag))}catch(e){}};
 const saveCart=()=>{try{localStorage.setItem('sb-cart',JSON.stringify(cart))}catch(e){}};
 const books=()=>(D.books||[]).slice().sort((a,b)=>String(a.cat||'').localeCompare(String(b.cat||''),'ko')||String(a.name).localeCompare(String(b.name),'ko',{numeric:true}));
 const bookById=id=>(D.books||[]).find(b=>b.id===id);
@@ -1673,26 +1682,36 @@ function renderCart(){
       <div class="step"><button type="button" data-a="-">−</button><b>${cart[id]}</b><button type="button" data-a="+">+</button></div><button type="button" class="x" data-a="x" title="빼기">×</button></li>`}).join('')
       +(sum?`<li class="sum"><span>합계</span><b>${won(sum)}</b></li>`:'')
     :'<li class="empty">왼쪽에서 교재를 눌러 담아 주세요</li>';
-  $('#kSend').textContent=(SB.rEdit?'요청 수정 저장':'원장님께 요청하기')+(tot?` (${tot}권)`:'');
+  $('#kAdd').textContent='장바구니에 담기'+(tot?` (${tot}권)`:'');
+  renderBag();
 }
+function renderBag(){
+  const n=bag.reduce((t,x)=>t+x.qty,0),sum=bag.reduce((t,x)=>t+(+x.price||0)*x.qty,0);
+  $('#bagCount').textContent=n+'권';
+  $('#bagList').innerHTML=bag.length?bag.map(x=>`<li data-k="${esc(x.k)}"><div class="cn"><b>${esc(x.name)}</b><small>${esc(x.cls||'반 미지정')} · ${esc(x.stu)}${x.price?' · '+won(x.price*x.qty):''}</small></div><b>×${x.qty}</b><button type="button" class="x" data-a="x" title="빼기" aria-label="${esc(x.name)} 빼기">×</button></li>`).join('')
+      +(sum?`<li class="sum"><span>합계</span><b>${won(sum)}</b></li>`:'')
+    :'<li class="empty">담은 교재가 없습니다. 교재와 반·학생을 고른 뒤 \'장바구니에 담기\'를 누르세요</li>';
+  $('#kSend').textContent='교재결재넣기'+(n?` (${n}권)`:'');
+}
+$('#bagList').addEventListener('click',e=>{const b=e.target.closest('button'),li=e.target.closest('li[data-k]');if(!b||!li)return;bag=bag.filter(x=>x.k!==li.dataset.k);saveBag();renderBag()});
 function bump(id,a){if(a==='+')cart[id]=(cart[id]||0)+1;else if(a==='-')cart[id]=(cart[id]||0)-1;else delete cart[id];if(!(cart[id]>0))delete cart[id];saveCart();renderShop()}
 $('#bGrid').addEventListener('click',e=>{const k=e.target.closest('.bk');if(!k)return;const b=e.target.closest('button');bump(k.dataset.id,b?b.dataset.a:'+')});
 $('#kList').addEventListener('click',e=>{const b=e.target.closest('button'),li=e.target.closest('li[data-id]');if(b&&li)bump(li.dataset.id,b.dataset.a)});
 $('#bCats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){SB.bCat=b.dataset.v;renderShop()}});
 $('#bSearch').addEventListener('input',renderShop);
-$('#kClear').onclick=function(){if(!Object.keys(cart).length)return;arm(this,'정말 비우기',()=>{cart={};saveCart();renderShop()})};
-$('#kSend').onclick=()=>{const ids=Object.keys(cart);if(!ids.length)return toast('먼저 교재를 담아 주세요');
-  const teacher=$('#rTeacher').value.trim();if(!teacher){$('#rTeacher').focus();return toast('요청하는 선생님 이름을 넣어 주세요')}
-  try{localStorage.setItem('sb-teacher',teacher)}catch(e){}
-  const items=ids.map(id=>{const b=bookById(id);return {bookId:id,name:b.name,cat:b.cat||'',price:+b.price||0,qty:cart[id]}});
-  const target=S.role==='staff'?$('#rTargetSel').value:$('#rTarget').value.trim();
-  if(S.role==='staff'&&!target)return toast('담당 학생을 선택해 주세요');
-  const eid=SB.rEdit,old=eid&&(D.requests||[]).find(x=>x.id===eid);
-  save([{col:'requests',id:old?eid:uid(),obj:{...(old||{}),teacher,target,need:$('#rNeed').value,memo:$('#rMemo').value.trim(),items,uid:old?old.uid:(S.uid||''),status:'req',doneAt:'',createdAt:old?old.createdAt:Date.now()}}],items.reduce((s,i)=>s+i.qty,0)+(old?'권으로 요청을 수정했습니다':'권 요청했습니다'));
-  endREdit();cart={};saveCart();$('#rTarget').value='';$('#rNeed').value='';$('#rMemo').value='';renderShop();
-};
-function endREdit(){SB.rEdit=null;$('#kCancelEdit').hidden=true}
-$('#kCancelEdit').onclick=()=>{endREdit();cart={};saveCart();$('#rNeed').value='';$('#rMemo').value='';renderShop()};
+$('#kAdd').onclick=()=>{const ids=Object.keys(cart);if(!ids.length)return toast('먼저 왼쪽에서 교재를 눌러 골라 주세요');
+  const cls=$('#rClass').value,stu=$('#rStu').value;
+  if(bkClasses().length&&!cls){$('#rClass').focus();return toast('반을 선택해 주세요')}
+  if(!stu){$('#rStu').focus();return toast('학생을 선택해 주세요')}
+  const need=$('#rNeed').value,memo=$('#rMemo').value.trim();
+  ids.forEach(id=>{const b=bookById(id);if(!b)return;const hit=bag.find(x=>x.bookId===id&&x.cls===cls&&x.stu===stu&&x.need===need&&x.memo===memo);
+    if(hit)hit.qty+=cart[id];else bag.push({k:uid(),bookId:id,name:b.name,cat:b.cat||'',price:+b.price||0,qty:cart[id],cls,stu,need,memo})});
+  const n=ids.reduce((t,id)=>t+cart[id],0);cart={};saveCart();saveBag();renderShop();toast(n+'권을 장바구니에 담았습니다')};
+$('#kClear').onclick=function(){if(!bag.length&&!Object.keys(cart).length)return;arm(this,'정말 모두 비우기',()=>{bag=[];cart={};saveBag();saveCart();renderShop()})};
+$('#kSend').onclick=()=>{if(!bag.length)return toast('장바구니에 담은 교재가 없습니다');
+  const teacher=$('#rTeacher').value.trim();if(!teacher)return toast('로그인한 선생님 이름을 확인할 수 없습니다');
+  const ops=bag.map(x=>({col:'requests',id:uid(),obj:{teacher,cls:x.cls||'',target:x.stu,need:x.need||'',memo:x.memo||'',items:[{bookId:x.bookId,name:x.name,cat:x.cat,price:x.price,qty:x.qty}],uid:S.uid||'',status:'req',doneAt:'',createdAt:Date.now()}}));
+  const n=bag.reduce((t,x)=>t+x.qty,0);save(ops,ops.length+'건('+n+'권)을 결재에 넣었습니다');bag=[];saveBag();renderShop()};
 function bImgShow(u){const p=$('#bImgPrev');p.hidden=!u;if(u)p.src=u;$('#bImgDel').hidden=!u;$('#bImgBtn').textContent=u?'이미지 바꾸기':'교재이미지 첨부'}
 $('#bImgBtn').onclick=()=>$('#bImgFile').click();
 $('#bImgDel').onclick=()=>{SB.bImg='';bImgShow('')};
@@ -1720,29 +1739,33 @@ $('#bList').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(b.dataset.act==='edit'){SB.bEdit=id;$('#bCat').value=k.cat||'';$('#bName').value=k.name||'';$('#bPrice').value=k.price||'';SB.bImg=undefined;bImgShow(k.img||'');$('#bSubmit').textContent='수정 저장';$('#bCancel').hidden=false;$('#bName').focus()}
   if(b.dataset.act==='del')arm(b,'정말 삭제',()=>{if(SB.bEdit===id)resetB();save([{col:'books',id,del:true}],'교재를 목록에서 뺐습니다')})});
 const itemsOf=r=>r.items&&r.items.length?r.items:[{name:r.item||'',qty:r.qty||''}];
+const RQ_GRP={open:['req','ordered',''],ok:['ok','done'],cancel:['cancel'],short:['short']};
 function renderRq(){
-  let a=(D.requests||[]).slice();if(SB.rFilter==='open')a=a.filter(r=>r.status!=='done');else if(SB.rFilter==='done')a=a.filter(r=>r.status==='done');
-  const o={req:0,ordered:1,done:2};a.sort((x,y)=>(o[x.status||'req']||0)-(o[y.status||'req']||0)||(x.need||'9999').localeCompare(y.need||'9999')||(y.createdAt||0)-(x.createdAt||0));
-  $('#rList').innerHTML=a.length?a.map(r=>{const s=r.status||'req',its=itemsOf(r),n=its.reduce((t,i)=>t+(+i.qty||0),0);
-    return `<li data-id="${esc(r.id)}" class="${s==='done'?'dim':''}"><div class="lt" style="font-size:13.5px">${r.need?esc(md(r.need)):'-'}<small>필요일</small></div>
-      <div class="lm"><b>${esc(r.teacher||'')} 선생님</b>${r.target?` <span class="hint">${esc(r.target)}</span>`:''} <span class="pill ${s==='done'?'done':s==='ordered'?'ordered':'req'}">${esc(ST[s]||s)}</span>
-      <div class="meta">${its.map(i=>`<span class="it">${esc(i.name)} <b>×${esc(i.qty)}</b></span>`).join('')}${n?`<span>총 ${n}권</span>`:''}</div>${r.memo?`<div class="meta"><span class="why">${esc(r.memo)}</span></div>`:''}</div>
-      <div class="acts">${adm()?(s==='req'?'<button class="btn sm primary" data-act="ordered">주문함</button>':'')+(s!=='done'?'<button class="btn sm primary" data-act="done">도착</button>':'<button class="btn sm" data-act="req">되돌리기</button>'):''}${r.items?'<button class="btn sm" data-act="again">다시 담기</button>':''}${adm()?'<button class="btn sm danger" data-act="del">삭제</button>':(s==='req'&&r.uid&&r.uid===S.uid?'<button class="btn sm" data-act="redit">수정</button><button class="btn sm danger" data-act="del">요청 취소</button>':'')}</div></li>`}).join('')
-    :'<li class="empty" style="display:block">요청이 없습니다</li>';
+  let a=(D.requests||[]).slice();if(SB.rFilter!=='all'){const g=RQ_GRP[SB.rFilter]||[];a=a.filter(r=>g.includes(r.status||'req')||(g.includes('')&&!r.status))}
+  a.sort((x,y)=>(x.need||'9999').localeCompare(y.need||'9999')||(y.createdAt||0)-(x.createdAt||0));
+  const pend=r=>['req','ordered',''].includes(r.status||'');
+  $('#rList').innerHTML=a.length?a.map(r=>{const s=r.status||'req',its=itemsOf(r),n=its.reduce((t,i)=>t+(+i.qty||0),0),pc=s==='done'||s==='ok'?'ok':s==='cancel'?'cancel':s==='short'?'short':s==='ordered'?'ordered':'req';
+    return `<li data-id="${esc(r.id)}" class="${pend(r)?'':'dim'}"><div class="lt" style="font-size:13.5px">${r.need?esc(md(r.need)):'-'}<small>배부 예정일</small></div>
+      <div class="lm"><b>${esc(r.teacher||'')} 선생님</b>${r.cls?` <span class="hint">${esc(r.cls)}</span>`:''}${r.target?` <span class="hint">${esc(r.target)}</span>`:''} <span class="pill ${pc}">${esc(ST[s]||s)}</span>
+      <div class="meta">${its.map(i=>`<span class="it">${esc(i.name)} <b>×${esc(i.qty)}</b></span>`).join('')}${n>1?`<span>총 ${n}권</span>`:''}</div>${r.memo?`<div class="meta"><span class="why">${esc(r.memo)}</span></div>`:''}${r.apBy?`<div class="meta"><span>${esc(ST[s]||s)} 처리 · ${esc(r.apBy)} ${esc(r.apAt||'')}</span></div>`:''}</div>
+      <div class="acts">${adm()?(pend(r)?'<button class="btn sm primary" data-act="ok">확인</button><button class="btn sm" data-act="cancel">취소</button><button class="btn sm" data-act="short">재고부족</button>':'<button class="btn sm" data-act="req">결재중으로</button>'):''}${r.items?'<button class="btn sm" data-act="again">다시 담기</button>':''}${adm()?'<button class="btn sm danger" data-act="del">삭제</button>':(pend(r)&&r.uid&&r.uid===S.uid?'<button class="btn sm danger" data-act="del">요청 취소</button>':'')}</div></li>`}).join('')
+    :'<li class="empty" style="display:block">결재 요청이 없습니다</li>';
 }
 $('#rFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){SB.rFilter=b.dataset.f;segOn('#rFilter',SB.rFilter);renderRq()}});
 $('#rList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,r=(D.requests||[]).find(x=>x.id===id);if(!r)return;const act=b.dataset.act;
-  if((act==='ordered'||act==='done'||act==='req')&&adm())save([{col:'requests',id,obj:{...r,status:act,doneAt:act==='done'?today():''}}],act==='done'?'도착으로 바꿨습니다':act==='ordered'?'주문함으로 바꿨습니다':'요청 상태로 되돌렸습니다');
-  if(act==='redit'){cart={};(r.items||[]).forEach(i=>{if(bookById(i.bookId))cart[i.bookId]=+i.qty||1});saveCart();SB.rEdit=id;$('#rNeed').value=r.need||'';$('#rMemo').value=r.memo||'';$('#rTeacher').value=r.teacher||$('#rTeacher').value;
-    if(S.role==='staff')$('#rTargetSel').value=r.target||'';else $('#rTarget').value=r.target||'';$('#kCancelEdit').hidden=false;renderShop();toast('장바구니에 불러왔습니다. 고친 뒤 요청하기를 누르세요');return}
-  if(act==='again'){let k=0;(r.items||[]).forEach(i=>{if(bookById(i.bookId)){cart[i.bookId]=(cart[i.bookId]||0)+(+i.qty||1);k++}});saveCart();renderShop();toast(k?'장바구니에 다시 담았습니다':'목록에 없는 교재라 담지 못했습니다')}
+  if(['ok','cancel','short','req'].includes(act)&&adm())save([{col:'requests',id,obj:{...r,status:act,doneAt:act==='req'?'':today()}}],act==='ok'?'확인 처리했습니다':act==='cancel'?'취소 처리했습니다':act==='short'?'재고부족으로 옮겼습니다':'결재중으로 되돌렸습니다');
+  if(act==='again'){let k=0;(r.items||[]).forEach(i=>{if(bookById(i.bookId)){cart[i.bookId]=(cart[i.bookId]||0)+(+i.qty||1);k++}});saveCart();renderShop();toast(k?'고른 교재에 다시 담았습니다. 반·학생을 고르고 장바구니에 담아 주세요':'목록에 없는 교재라 담지 못했습니다')}
   if(act==='del')arm(b,adm()?'정말 삭제':'정말 취소',()=>save([{col:'requests',id,del:true}],adm()?'삭제했습니다':'요청을 취소했습니다'));
 });
+const bkClasses=()=>[...new Set((D.members||[]).map(m=>m.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+function bkPeople(){
+  const cs=bkClasses(),cc=$('#rClass'),curC=cc.value,hc=cs.length?'<option value="">반 선택</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join(''):'<option value="">(회원명단에 클래스 칸이 없습니다)</option>';
+  if(cc.dataset.h!==hc){cc.innerHTML=hc;cc.dataset.h=hc}cc.value=cs.includes(curC)?curC:'';
+  const cls=cc.value,names=[...new Set((D.members||[]).filter(m=>!cls||m.cls===cls).map(m=>m.name))].sort((a,b)=>a.localeCompare(b,'ko')),sc=$('#rStu'),curS=sc.value,hs='<option value="">학생 선택</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');
+  if(sc.dataset.h!==hs){sc.innerHTML=hs;sc.dataset.h=hs}sc.value=names.includes(curS)?curS:''}
+$('#rClass').addEventListener('change',bkPeople);
 window.bkRender=function(){
-  const st=S.role==='staff';$('#rTarget').hidden=st;$('#rTargetSel').hidden=!st;$('#rTargetL').textContent=st?'담당 학생':'반 또는 학생';
-  if(st){const cur=$('#rTargetSel').value,names=[...new Set((D.members||[]).map(m=>m.name))].sort((a,b)=>a.localeCompare(b,'ko'));
-    const h='<option value="">학생 선택</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');if($('#rTargetSel').dataset.h!==h){$('#rTargetSel').innerHTML=h;$('#rTargetSel').dataset.h=h;$('#rTargetSel').value=names.includes(cur)?cur:''}}
-  $('#kSend').dataset.edit=SB.rEdit?'1':'';if(!$('#rTeacher').value){const w=($('#who').textContent||'').replace(/\s*님$/,'');if(w)$('#rTeacher').value=w}renderShop();renderRq()};
+  $('#rTeacher').value=($('#who').textContent||'').replace(/\s*님$/,'');bkPeople();renderShop();renderRq()};
 })();
 
 /* ---------- 설정 · 정리 · 백업 ---------- */
