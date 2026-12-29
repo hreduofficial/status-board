@@ -737,7 +737,7 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
         </div>
         <div class="f full" style="margin-top:10px"><span>표지 이미지 (선택 · 크기는 자동으로 줄어듭니다)</span>
           <div class="row" style="align-items:center;gap:10px"><img id="bImgPrev" class="bimg" alt="" hidden style="margin:0"><button class="btn sm" type="button" id="bImgBtn">이미지 고르기</button><button class="btn sm" type="button" id="bImgDel" hidden>이미지 빼기</button><input type="file" id="bImgFile" accept="image/*" hidden></div></div>
-        <div class="row" style="margin-top:10px"><button class="btn primary" type="submit" id="bSubmit">교재 추가</button><button class="btn" type="button" id="bCancel" hidden>취소</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn primary" type="submit" id="bSubmit">교재목록에 넣기</button><button class="btn" type="button" id="bCancel" hidden>취소</button></div>
       </form>
       <label class="f" style="margin-top:14px">여러 권 한 번에 넣기 (한 줄에 하나씩 · 분류 / 교재명 / 단가)
         <textarea id="bBulk" rows="4" placeholder="파닉스 / Phonics Kids 3 / 13000&#10;리딩 / Reading Town 2 워크북 / 15000&#10;틴즈 / Grammar Inside 1"></textarea></label>
@@ -1700,7 +1700,7 @@ $('#bImgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)re
   const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);toast('이미지를 읽지 못했습니다')};
   im.onload=()=>{URL.revokeObjectURL(u);const w=Math.min(160,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
     let d=c.toDataURL('image/jpeg',.78);if(d.length>40000)d=c.toDataURL('image/jpeg',.5);if(d.length>40000)return toast('이미지가 너무 큽니다. 더 작은 이미지를 골라 주세요');SB.bImg=d;bImgShow(d);toast('표지를 '+w+'×'+h+'으로 줄여 붙였습니다')};im.src=u};
-function resetB(){SB.bEdit=null;SB.bImg=undefined;bImgShow('');$('#bForm').reset();$('#bSubmit').textContent='교재 추가';$('#bCancel').hidden=true}
+function resetB(){SB.bEdit=null;SB.bImg=undefined;bImgShow('');$('#bForm').reset();$('#bSubmit').textContent='교재목록에 넣기';$('#bCancel').hidden=true}
 $('#bCancel').onclick=resetB;
 const price=v=>+String(v||'').replace(/[^\d]/g,'')||0;
 $('#bForm').addEventListener('submit',e=>{e.preventDefault();if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');
