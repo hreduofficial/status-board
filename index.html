@@ -735,6 +735,8 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
           <label class="f">단가 (선택)<input id="bPrice" inputmode="numeric" maxlength="9" placeholder="예) 15000"></label>
           <label class="f full">교재명<input id="bName" required maxlength="40" placeholder="예) Reading Town 2 워크북"></label>
         </div>
+        <div class="f full" style="margin-top:10px"><span>표지 이미지 (선택 · 크기는 자동으로 줄어듭니다)</span>
+          <div class="row" style="align-items:center;gap:10px"><img id="bImgPrev" class="bimg" alt="" hidden style="margin:0"><button class="btn sm" type="button" id="bImgBtn">이미지 고르기</button><button class="btn sm" type="button" id="bImgDel" hidden>이미지 빼기</button><input type="file" id="bImgFile" accept="image/*" hidden></div></div>
         <div class="row" style="margin-top:10px"><button class="btn primary" type="submit" id="bSubmit">교재 추가</button><button class="btn" type="button" id="bCancel" hidden>취소</button></div>
       </form>
       <label class="f" style="margin-top:14px">여러 권 한 번에 넣기 (한 줄에 하나씩 · 분류 / 교재명 / 단가)
@@ -1638,7 +1640,7 @@ $('#bdFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 
 /* ---------- 교재 주문 (장바구니) ---------- */
 (function(){
-const SB={rFilter:'open',bCat:'',bEdit:null},adm=()=>S.role==='admin'||S.role==='manager';
+const SB={rFilter:'open',bCat:'',bEdit:null,bImg:undefined},adm=()=>S.role==='admin'||S.role==='manager';
 const won=n=>n?(+n).toLocaleString('ko-KR')+'원':'';
 let cart={};try{cart=JSON.parse(localStorage.getItem('sb-cart')||'{}')||{}}catch(e){}
 try{$('#rTeacher').value=localStorage.getItem('sb-teacher')||''}catch(e){}
@@ -1691,11 +1693,19 @@ $('#kSend').onclick=()=>{const ids=Object.keys(cart);if(!ids.length)return toast
 };
 function endREdit(){SB.rEdit=null;$('#kCancelEdit').hidden=true}
 $('#kCancelEdit').onclick=()=>{endREdit();cart={};saveCart();$('#rNeed').value='';$('#rMemo').value='';renderShop()};
-function resetB(){SB.bEdit=null;$('#bForm').reset();$('#bSubmit').textContent='교재 추가';$('#bCancel').hidden=true}
+function bImgShow(u){const p=$('#bImgPrev');p.hidden=!u;if(u)p.src=u;$('#bImgDel').hidden=!u;$('#bImgBtn').textContent=u?'이미지 바꾸기':'이미지 고르기'}
+$('#bImgBtn').onclick=()=>$('#bImgFile').click();
+$('#bImgDel').onclick=()=>{SB.bImg='';bImgShow('')};
+$('#bImgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('이미지 파일을 골라 주세요');
+  const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);toast('이미지를 읽지 못했습니다')};
+  im.onload=()=>{URL.revokeObjectURL(u);const w=Math.min(160,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+    let d=c.toDataURL('image/jpeg',.78);if(d.length>40000)d=c.toDataURL('image/jpeg',.5);if(d.length>40000)return toast('이미지가 너무 큽니다. 더 작은 이미지를 골라 주세요');SB.bImg=d;bImgShow(d);toast('표지를 '+w+'×'+h+'으로 줄여 붙였습니다')};im.src=u};
+function resetB(){SB.bEdit=null;SB.bImg=undefined;bImgShow('');$('#bForm').reset();$('#bSubmit').textContent='교재 추가';$('#bCancel').hidden=true}
 $('#bCancel').onclick=resetB;
 const price=v=>+String(v||'').replace(/[^\d]/g,'')||0;
 $('#bForm').addEventListener('submit',e=>{e.preventDefault();if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');
   const rec={cat:$('#bCat').value.trim(),name:$('#bName').value.trim(),price:price($('#bPrice').value)};
+  if(SB.bImg!==undefined)rec.img=SB.bImg;
   if(!rec.name)return toast('교재명을 넣어 주세요');
   const old=SB.bEdit&&bookById(SB.bEdit);
   save([{col:'books',id:SB.bEdit||uid(),obj:old?{...old,...rec}:{...rec,createdAt:Date.now()}}],old?'수정했습니다':rec.name+' 추가');
@@ -1707,7 +1717,7 @@ $('#bBulkBtn').onclick=()=>{if(!adm())return;const have=new Map((D.books||[]).ma
     const [cat,name,pr]=p.length===1?['',p[0],'']:p;return {col:'books',id:uid(),obj:{cat,name:name||cat,price:price(pr),createdAt:Date.now(),...(BOOK_IMG[name]?{img:BOOK_IMG[name]}:{})}}}).filter(o=>o.obj.name).filter(o=>{const k=o.obj.cat+'|'+o.obj.name,ex=have.get(k);if(ex){if(o.obj.img&&!ex.img){upOps.push({col:'books',id:ex.id,obj:{...ex,img:o.obj.img}});upd++}else skip++;return false}have.set(k,o.obj);return true});
   if(!ops.length&&!upOps.length)return toast(skip?'이미 모두 등록된 교재입니다':'넣을 교재를 한 줄에 하나씩 적어 주세요');save([...ops,...upOps],ops.length+'권을 추가했습니다'+(upOps.length?' · 표지 '+upOps.length+'권':'')+(skip?' (이미 있는 '+skip+'권은 건너뜀)':''));$('#bBulk').value=''};
 $('#bList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!adm())return;const id=b.closest('li').dataset.id,k=bookById(id);if(!k)return;
-  if(b.dataset.act==='edit'){SB.bEdit=id;$('#bCat').value=k.cat||'';$('#bName').value=k.name||'';$('#bPrice').value=k.price||'';$('#bSubmit').textContent='수정 저장';$('#bCancel').hidden=false;$('#bName').focus()}
+  if(b.dataset.act==='edit'){SB.bEdit=id;$('#bCat').value=k.cat||'';$('#bName').value=k.name||'';$('#bPrice').value=k.price||'';SB.bImg=undefined;bImgShow(k.img||'');$('#bSubmit').textContent='수정 저장';$('#bCancel').hidden=false;$('#bName').focus()}
   if(b.dataset.act==='del')arm(b,'정말 삭제',()=>{if(SB.bEdit===id)resetB();save([{col:'books',id,del:true}],'교재를 목록에서 뺐습니다')})});
 const itemsOf=r=>r.items&&r.items.length?r.items:[{name:r.item||'',qty:r.qty||''}];
 function renderRq(){
