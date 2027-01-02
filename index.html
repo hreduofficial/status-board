@@ -112,6 +112,7 @@ textarea{resize:vertical;width:100%}
 .pill.internal{background:#E7E9F7;color:#2E3A87}
 .pill.wait,.pill.ordered{background:#FFF4D6;color:#9A6B00}
 .pill.req{background:#FDE7EF;color:#B3264F}
+body.role-staff .bk .bp{display:none}
 .pill.cancel{background:#ECECEC;color:#666}.pill.short{background:#FFE9D6;color:#B45309}.pill.ok{background:#DDF3E4;color:#1F7A43}
 .pill.end,.pill.off,.pill.done{background:#E4E9E8;color:var(--muted)}
 .pill.imp{background:var(--pink);color:#fff}
@@ -1695,8 +1696,8 @@ function renderCart(){
 function renderBag(){
   const n=bag.reduce((t,x)=>t+x.qty,0),sum=bag.reduce((t,x)=>t+(+x.price||0)*x.qty,0);
   $('#bagCount').textContent=n+'권';
-  $('#bagList').innerHTML=bag.length?bag.map(x=>`<li data-k="${esc(x.k)}"><div class="cn"><b>${esc(x.name)}</b><small>${esc(x.cls||'반 미지정')} · ${esc(x.stu)}${x.price?' · '+won(x.price*x.qty):''}</small></div><b>×${x.qty}</b><button type="button" class="x" data-a="x" title="빼기" aria-label="${esc(x.name)} 빼기">×</button></li>`).join('')
-      +(sum?`<li class="sum"><span>합계</span><b>${won(sum)}</b></li>`:'')
+  $('#bagList').innerHTML=bag.length?bag.map(x=>`<li data-k="${esc(x.k)}"><div class="cn"><b>${esc(x.name)}</b><small>${esc(x.cls||'반 미지정')} · ${esc(x.stu)}${x.price&&S.role!=='staff'?' · '+won(x.price*x.qty):''}</small></div><b>×${x.qty}</b><button type="button" class="x" data-a="x" title="빼기" aria-label="${esc(x.name)} 빼기">×</button></li>`).join('')
+      +(sum&&S.role!=='staff'?`<li class="sum"><span>합계</span><b>${won(sum)}</b></li>`:'')
     :'<li class="empty">담은 교재가 없습니다. 교재와 반·학생을 고른 뒤 \'장바구니에 담기\'를 누르세요</li>';
   $('#kSend').textContent='교재결재넣기'+(n?` (${n}권)`:'');
 }

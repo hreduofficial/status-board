@@ -567,6 +567,9 @@ function loadAll(token) {
     /* 교재 요청·학생 메모도 내 담당 학생 것만 */
     var mn = {}; mine.forEach(function (m) { mn[m.name] = 1; });
     out.requests = (out.requests || []).filter(function (r) { return r.uid === u.id || mn[r.target]; });
+    /* 교육팀 화면에는 교재 금액을 보내지 않음 */
+    out.books = (out.books || []).map(function (b) { var x = {}; Object.keys(b).forEach(function (k) { if (k !== 'price') x[k] = b[k]; }); return x; });
+    out.requests = out.requests.map(function (r) { var x = {}; Object.keys(r).forEach(function (k) { x[k] = r[k]; }); if (x.items && x.items.map) x.items = x.items.map(function (i) { var y = {}; Object.keys(i).forEach(function (k) { if (k !== 'price') y[k] = i[k]; }); return y; }); return x; });
     out.smemo = (out.smemo || []).filter(function (r) { return mn[r.name]; });
   } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time, tid: m.tid, pc: m.pc, sc: m.sc, cls: m.cls }; }) : (lv_(u, 'vh') >= 1 && u.role !== 'screen' ? memberRows_().map(function (m) { return { name: m.name, en: m.en, pc: m.pc, sc: m.sc }; }) : []);
   return JSON.stringify(out);
