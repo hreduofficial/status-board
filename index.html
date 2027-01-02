@@ -737,7 +737,7 @@ body:not(.role-master):not(.role-admin):not(.role-manager) :is(#bdCard h2 .hint,
       <div class="bgrid" id="bGrid"></div>
     </section>
     <details class="card" id="bAdmin" hidden>
-      <summary><b>교재 목록 관리</b> <span class="hint">원장님·팀장님용 · 학원에서 쓰는 교재를 등록합니다</span></summary>
+      <summary><b>교재 업로드 및 관리</b></summary>
       <form id="bForm" autocomplete="off" style="margin-top:12px">
         <div class="fields">
           <label class="f">분류<input id="bCat" maxlength="20" list="bCatList" placeholder="예) 링키 · 파닉스"></label>
@@ -1680,7 +1680,7 @@ function renderShop(){
     const inp=f=>`<input class="bed" data-f="${f}" value="${esc(ed.val)}" ${f==='price'?'inputmode="numeric" maxlength="7" aria-label="교재비"':'maxlength="80" aria-label="교재명"'}>`;
     return `<div class="bk${n?' in':''}${adm()?' pick':''}${off?' off':''}" data-id="${esc(b.id)}">${adm()?`<label class="bpick"><input type="checkbox" data-id="${esc(b.id)}" ${SB.bSel.has(b.id)?'checked':''} aria-label="${esc(b.name)} 선택"></label>`:''}${b.img?`<img class="bimg" src="${esc(b.img)}" alt="">`:''}<div class="bc">${esc(b.cat||'기타')}</div>${off?'<span class="offtag">미노출</span>':''}<div class="bn">${ed&&ed.f==='name'?inp('name'):esc(b.name)}</div><div class="bp">${ed&&ed.f==='price'?inp('price'):won(b.price)}</div>
       ${ed?`<div class="mng"><button type="button" data-m="ok">저장</button><button type="button" data-m="no">취소</button></div>`:off?'':n?`<div class="step"><button type="button" data-a="-">−</button><b>${n}</b><button type="button" data-a="+">+</button></div>`:`<button type="button" class="btn sm primary" data-a="+">담기</button>`}${adm()&&!ed?`<div class="mng"><button type="button" data-m="name">교재명 수정</button><button type="button" data-m="price">교재비 수정</button><button type="button" data-m="del">교재 삭제</button><button type="button" data-m="hide">${off?'다시 노출':'교재 미노출'}</button></div>`:''}</div>`}).join('')
-    :`<div class="empty" style="grid-column:1/-1;padding:24px 0;text-align:center;color:var(--muted)">${all.length?'찾는 교재가 없습니다':(adm()?'아직 등록된 교재가 없습니다. 아래 \'교재 목록 관리\'에서 학원 교재를 넣어 주세요.':'아직 등록된 교재가 없습니다. 원장님이 교재 목록을 넣으면 여기에 보입니다.')}</div>`;
+    :`<div class="empty" style="grid-column:1/-1;padding:24px 0;text-align:center;color:var(--muted)">${all.length?'찾는 교재가 없습니다':(adm()?'아직 등록된 교재가 없습니다. 아래 \'교재 업로드 및 관리\'에서 학원 교재를 넣어 주세요.':'아직 등록된 교재가 없습니다. 원장님이 교재 목록을 넣으면 여기에 보입니다.')}</div>`;
   $('#bAdmin').hidden=!adm();$('#bPickBar').hidden=!adm()||!all.length;
   $('#bCatList').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
   if(SB.mng&&SB.mng.focus){const i=$('#bGrid .bed');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
