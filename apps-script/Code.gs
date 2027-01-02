@@ -33,7 +33,7 @@ var LABELS = {
   teacher: '담당', memo: '메모', absDate: '결석일', dur: '소요 시간(분)', reason: '사유', title: '제목', body: '내용', start: '시작일', end: '종료일',
   important: '중요', hidden: '숨김', scope: '범위', bus: '차량', kind: '변동 구분', text: '내용', month: '월', day: '일',
   src: '등록 구분', birth: '생년월일', status: '상태', makeupId: '연결된 보강', createdAt: '만든 때', updatedAt: '고친 때', by: '입력한 사람',
-  cls: '반', target: '학생', need: '배부 예정일', apBy: '결재한 사람', apAt: '결재한 때'
+  cls: '반', target: '학생', need: '배부 예정일', apBy: '결재한 사람', apAt: '결재한 때', hide: '미노출'
 };
 var SESSION_DAYS = 30;
 var SCREEN_SESSION_DAYS = 3650;   /* 송출 계정(로비 TV)은 사실상 로그아웃되지 않게 10년 */
@@ -581,6 +581,8 @@ function loadAll(token) {
   var autoBd = birthdaysFromMembers_().map(flagRk), isScr = u.role === 'screen';
   if (isScr) autoBd = screenView_('birthdays', autoBd);
   out.birthdays = autoBd;
+  /* 미노출 교재는 원장님·팀장님·마스터에게만 보냄 */
+  if (u.role !== 'master' && u.role !== 'admin' && u.role !== 'manager') out.books = (out.books || []).filter(function (b) { return !+b.hide; });
   if (u.role === 'staff') {
     /* 선생님: 내 학생(오늘 수업)과 그 출석 기록만 */
     var mine = myStudents_(u), n0 = nowInfo_(), ids = {};
@@ -617,6 +619,8 @@ function writeOps(token, opsJson) {
     var bad = ops.filter(function (o) {
       if (o.col === 'settings') return false;
       var mu = menuOf_(o.col); if (!mu) return true;
+      /* 교재 목록 추가·수정·삭제는 원장님·팀장님만 (화면과 같은 규칙) */
+      if (o.col === 'books' && u.role !== 'admin' && u.role !== 'manager') return true;
       var l = lv_(u, mu); if (l >= 2) return false;
       /* 차량 '보기' 권한(지원팀): 운행 시작·대기·종료와 탑승·미탑승 기록만 남길 수 있음 (삭제 불가) */
       if (l === 1 && mu === 'vh' && (o.col === 'trips' || o.col === 'boards') && !o.del) return false;
