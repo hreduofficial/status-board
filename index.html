@@ -753,7 +753,6 @@ body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{displa
         <div class="row" style="align-items:center;gap:8px"><label class="f" style="margin:0">올릴 금액(원)<input id="bRaiseAmt" inputmode="numeric" maxlength="6" value="2000" style="width:110px"></label><button class="btn primary" type="button" id="bRaiseBtn">일괄 올리기</button></div>
         <p class="hint" id="bRaiseInfo" style="margin:6px 0 0"></p>
       </div>
-      <ul class="list" id="bList" style="margin-top:8px"></ul>
       <datalist id="bCatList"></datalist>
     </details>
   </div>
@@ -1677,8 +1676,6 @@ function renderShop(){
       ${n?`<div class="step"><button type="button" data-a="-">−</button><b>${n}</b><button type="button" data-a="+">+</button></div>`:`<button type="button" class="btn sm primary" data-a="+">담기</button>`}</div>`}).join('')
     :`<div class="empty" style="grid-column:1/-1;padding:24px 0;text-align:center;color:var(--muted)">${all.length?'찾는 교재가 없습니다':(adm()?'아직 등록된 교재가 없습니다. 아래 \'교재 목록 관리\'에서 학원 교재를 넣어 주세요.':'아직 등록된 교재가 없습니다. 원장님이 교재 목록을 넣으면 여기에 보입니다.')}</div>`;
   $('#bAdmin').hidden=!adm();$('#bPickBar').hidden=!adm()||!all.length;
-  $('#bList').innerHTML=all.map(b=>`<li data-id="${esc(b.id)}"><input type="checkbox" class="bsel" data-id="${esc(b.id)}" ${SB.bSel.has(b.id)?'checked':''} aria-label="선택" style="width:18px;height:18px;flex:none"><div class="lt" style="font-size:12px;font-family:var(--f-ko)">${esc(b.cat||'기타')}</div><div class="lm">${b.img?`<img class="bimg sm" src="${esc(b.img)}" alt="">`:''}<b>${esc(b.name)}</b>${b.price?` <span class="hint">${won(b.price)}</span>`:''}</div>
-    <div class="acts"><button class="btn sm" data-act="edit">수정</button><button class="btn sm danger" data-act="del">삭제</button></div></li>`).join('');
   $('#bCatList').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
   bRaiseRender();
   if(adm()&&!all.length&&!SB.bPre&&!$('#bBulk').value.trim()){SB.bPre=1;$('#bBulk').value=BOOK_PRESET;$('#bBulk').rows=12}
@@ -1757,9 +1754,9 @@ function bBulkRun(){if(!adm())return;const have=new Map((D.books||[]).map(b=>[(b
     const [cat,name,pr]=p.length===1?['',p[0],'']:p;return {col:'books',id:uid(),obj:{cat,name:name||cat,price:price(pr),createdAt:Date.now(),...(BOOK_IMG[name]?{img:BOOK_IMG[name]}:{})}}}).filter(o=>o.obj.name).filter(o=>{const k=o.obj.cat+'|'+o.obj.name,ex=have.get(k);if(ex){if(o.obj.img&&!ex.img){upOps.push({col:'books',id:ex.id,obj:{...ex,img:o.obj.img}});upd++}else skip++;return false}have.set(k,o.obj);return true});
   if(!ops.length&&!upOps.length)return toast(skip?'이미 모두 등록된 교재입니다':'넣을 교재를 한 줄에 하나씩 적어 주세요');save([...ops,...upOps],ops.length+'권을 추가했습니다'+(upOps.length?' · 표지 '+upOps.length+'권':'')+(skip?' (이미 있는 '+skip+'권은 건너뜀)':''));$('#bBulk').value=''}
 function bStartEdit(id){const k=bookById(id);if(!k)return;SB.bEdit=id;$('#bCat').value=k.cat||'';$('#bName').value=k.name||'';$('#bPrice').value=k.price||'';SB.bImg=undefined;bImgShow(k.img||'');$('#bSubmit').textContent='수정 저장';$('#bCancel').hidden=false;$('#bAdmin').open=true;$('#bName').focus();$('#bForm').scrollIntoView({block:'center',behavior:'smooth'})}
-['#bList','#bGrid'].forEach(q=>$(q).addEventListener('change',e=>{const c=e.target.closest('input[type=checkbox]');if(!c)return;const id=c.dataset.id;c.checked?SB.bSel.add(id):SB.bSel.delete(id);document.querySelectorAll('#bList input[type=checkbox],#bGrid input[type=checkbox]').forEach(x=>{if(x.dataset.id===id)x.checked=c.checked})}));
+$('#bGrid').addEventListener('change',e=>{const c=e.target.closest('.bpick input');if(c)c.checked?SB.bSel.add(c.dataset.id):SB.bSel.delete(c.dataset.id)});
 const bSelIds=()=>[...SB.bSel].filter(id=>bookById(id));
-$('#bEditSel').onclick=()=>{if(!adm())return;const a=bSelIds();if(a.length!==1)return toast(a.length?'수정은 교재를 한 권만 선택해 주세요':'아래 교재 목록에서 수정할 교재를 선택해 주세요');bStartEdit(a[0])};
+$('#bEditSel').onclick=()=>{if(!adm())return;const a=bSelIds();if(a.length!==1)return toast(a.length?'수정은 교재를 한 권만 선택해 주세요':'교재 카드 왼쪽 위에서 수정할 교재를 체크해 주세요');bStartEdit(a[0])};
 $('#bDelSel').onclick=$('#bPickDel').onclick=function(){if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');const a=bSelIds();if(!a.length)return toast('삭제할 교재를 체크해 주세요');
   arm(this,`정말 ${a.length}권 삭제`,()=>{if(a.includes(SB.bEdit))resetB();a.forEach(id=>SB.bSel.delete(id));save(a.map(id=>({col:'books',id,del:true})),a.length+'권을 목록에서 뺐습니다')})};
 $('#bUpBtn').onclick=()=>{if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');$('#bUpFile').click()};
@@ -1771,9 +1768,6 @@ $('#bUpFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
   if(!rows.length)return toast('분류 · 교재명 · 금액 순서의 줄을 찾지 못했습니다');
   $('#bBulk').value=rows.map(r=>[r[0],r[1],String(r[2]||'').replace(/[^\d]/g,'')].filter((x,i)=>i<2||x).join(' / ')).join('\n');$('#bBulk').rows=12;
   toast(rows.length+'줄을 불러왔습니다 · 확인 후 \'한 번에 추가\'를 눌러 주세요');$('#bBulk').scrollIntoView({block:'center',behavior:'smooth'})};
-$('#bList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!adm())return;const id=b.closest('li').dataset.id,k=bookById(id);if(!k)return;
-  if(b.dataset.act==='edit')bStartEdit(id);
-  if(b.dataset.act==='del')arm(b,'정말 삭제',()=>{if(SB.bEdit===id)resetB();save([{col:'books',id,del:true}],'교재를 목록에서 뺐습니다')})});
 const itemsOf=r=>r.items&&r.items.length?r.items:[{name:r.item||'',qty:r.qty||''}];
 const RQ_GRP={open:['req','ordered',''],ok:['ok','done'],cancel:['cancel'],short:['short']};
 function renderRq(){
