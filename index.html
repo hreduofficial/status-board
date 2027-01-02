@@ -91,6 +91,13 @@ textarea{resize:vertical;width:100%}
 #cStP button[data-v].on,#cFilter button[data-f=예정].on,#cFilter button[data-f=진행중].on,#cFilter button[data-f=완료].on{background:var(--sc);color:#fff;border-color:var(--sc)}
 .lockbar{background:#FFF6DC;color:#7A5600;border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px}
 .empty{color:var(--muted);font-size:14px;padding:14px 0;text-align:center;border:1px dashed var(--line);border-radius:10px}
+#imgPop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}#imgPop[hidden]{display:none}
+#imgPop .box{background:#fff;border-radius:12px;width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+#imgPop h3{margin:0;padding:14px 18px;font-size:17px;border-bottom:1px solid var(--line);background:#F7F9F8}#imgPop .body{padding:14px 18px;overflow:auto}
+#ipCount{font-weight:700;font-size:13px;margin-bottom:8px}#ipCount b{color:#1B9A4A}
+#ipDrop{display:block;width:100%;border:1.5px dashed #C9D5D1;border-radius:10px;background:#FCFDFD;padding:34px 12px;text-align:center;color:var(--muted);font:inherit;cursor:pointer}#ipDrop.over{border-color:var(--green);background:var(--green-soft)}#ipDrop i{display:block;font-style:normal;font-size:28px;color:#1B9A4A;line-height:1;margin-bottom:8px}
+#ipList{list-style:none;margin:10px 0 0;padding:0}#ipList li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}#ipList img{width:40px;height:50px;object-fit:contain;flex:none}#ipList .nm{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ipList select{flex:1.4;min-width:0;border:1.5px solid var(--line);border-radius:8px;padding:.35em;font:inherit;font-size:13px}#ipList .x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--muted)}
+#imgPop .hint b{color:#1B9A4A}#imgPop .foot{display:flex;gap:8px;justify-content:center;padding:12px;border-top:1px solid var(--line)}#imgPop .foot .btn{min-width:90px}#ipOk:disabled{opacity:.45;cursor:default}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 
 /* 목록 */
@@ -745,7 +752,7 @@ body:not(.role-master):not(.role-admin):not(.role-manager) :is(#bdCard h2 .hint,
           <label class="f full">교재명<input id="bName" maxlength="40" placeholder="예) Reading Town 2 워크북"></label>
         </div>
         <div class="f full" style="margin-top:10px"><span>표지 이미지 (선택 · 크기는 자동으로 줄어듭니다)</span>
-          <div class="row" id="bBar" style="align-items:center;gap:8px;flex-wrap:wrap"><img id="bImgPrev" class="bimg" alt="" hidden style="margin:0"><button class="btn sm" type="button" id="bImgBtn">교재이미지 첨부</button><button class="btn sm" type="button" id="bImgDel" hidden>이미지 빼기</button><button class="btn sm" type="button" id="bUpBtn">교재 리스트 일괄 업로드</button><button class="btn sm danger" type="button" id="bDelSel">선택 교재 삭제</button><button class="btn sm" type="button" id="bEditSel">선택 교재 수정</button><span style="margin-left:auto;display:flex;gap:8px"><button class="btn" type="button" id="bCancel" hidden>취소</button><button class="btn primary" type="submit" id="bSubmit">교재목록에 넣기</button></span><input type="file" id="bImgFile" accept="image/*" hidden><input type="file" id="bUpFile" accept=".xlsx,.xls,.csv,.txt" hidden></div></div>
+          <div class="row" id="bBar" style="align-items:center;gap:8px;flex-wrap:wrap"><img id="bImgPrev" class="bimg" alt="" hidden style="margin:0"><button class="btn sm" type="button" id="bImgBtn">교재이미지 첨부</button><button class="btn sm" type="button" id="bImgDel" hidden>이미지 빼기</button><button class="btn sm" type="button" id="bUpBtn">교재 리스트 일괄 업로드</button><button class="btn sm danger" type="button" id="bDelSel">선택 교재 삭제</button><button class="btn sm" type="button" id="bEditSel">선택 교재 수정</button><span style="margin-left:auto;display:flex;gap:8px"><button class="btn" type="button" id="bCancel" hidden>취소</button><button class="btn primary" type="submit" id="bSubmit">교재목록에 넣기</button></span><input type="file" id="bImgFile" accept="image/jpeg,image/png,image/gif,image/bmp" multiple hidden><input type="file" id="bUpFile" accept=".xlsx,.xls,.csv,.txt" hidden></div></div>
       </form>
       <label class="f" style="margin-top:14px">교재 목록 리스트 (한 줄에 하나씩 · 분류 / 교재명 / 금액)
         <textarea id="bBulk" rows="8" placeholder="틴즈1 / T1 R / 33000&#10;틴즈1 / T1 O / 33000&#10;파닉스 / Phonics Kids 3 / 13000"></textarea></label>
@@ -868,6 +875,14 @@ body:not(.role-master):not(.role-admin):not(.role-manager) :is(#bdCard h2 .hint,
   <div class="b-tools"><button class="btn sm" id="backBtn">입력 화면으로</button><button class="btn sm" id="fsBtn">전체화면</button></div>
 </section>
 <div class="cs-pop" id="csPop" hidden><div class="box"><h3 id="csPopT">오늘의 상담 일정</h3><ul id="csPopL"></ul><div class="row" style="margin-top:14px"><button class="btn" type="button" id="csPopGo">상담사항 보기</button><button class="btn primary" type="button" id="csPopOk">확인</button></div></div></div>
+<div id="imgPop" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="ipTitle">
+  <h3 id="ipTitle">교재이미지 첨부</h3>
+  <div class="body"><div id="ipCount"></div>
+    <button type="button" id="ipDrop"><i>＋</i>마우스로 드래그해서 이미지를 추가해주세요.<br>(눌러서 파일을 고를 수도 있습니다)</button>
+    <ul id="ipList"></ul>
+    <p class="hint"><b>한 장당 10MB, 1회에 50MB까지, 10개</b>의 이미지 파일을 등록할 수 있습니다. (JPG, GIF, PNG, BMP)</p></div>
+  <div class="foot"><button type="button" class="btn primary" id="ipOk" disabled>확인</button><button type="button" class="btn" id="ipNo">취소</button></div>
+</div></div>
 <div class="toast" id="toast" hidden></div>
 <script>/* 구글 Apps Script 웹앱 주소 (배포 → 웹 앱 URL) */
 window.SB_API="https://script.google.com/macros/s/AKfycbwN2yIyBUjVj2KGPvBDM7EApU1pAT71qyn_IApmceghWheUxzxq2Plo8CUtOpe7iRqguQ/exec";</script>
@@ -1728,12 +1743,42 @@ $('#kSend').onclick=()=>{if(!bag.length)return toast('장바구니에 담은 교
   const ops=bag.map(x=>({col:'requests',id:uid(),obj:{teacher,cls:x.cls||'',target:x.stu,need:x.need||'',memo:x.memo||'',items:[{bookId:x.bookId,name:x.name,cat:x.cat,price:x.price,qty:x.qty}],uid:S.uid||'',status:'req',doneAt:'',createdAt:Date.now()}}));
   const n=bag.reduce((t,x)=>t+x.qty,0);save(ops,ops.length+'건('+n+'권)을 결재에 넣었습니다');bag=[];saveBag();renderShop()};
 function bImgShow(u){const p=$('#bImgPrev');p.hidden=!u;if(u)p.src=u;$('#bImgDel').hidden=!u;$('#bImgBtn').textContent=u?'이미지 바꾸기':'교재이미지 첨부'}
-$('#bImgBtn').onclick=()=>$('#bImgFile').click();
+/* 교재이미지 첨부 팝업: 최대 10장, 장마다 붙일 교재를 고름 */
+const IP={items:[],max:10,one:10*1048576,all:50*1048576};
+const ipKey=v=>String(v||'').replace(/\.[a-z0-9]+$/i,'').replace(/[\s_\-()\[\]]/g,'').toLowerCase();
+function ipRender(){const L=IP.items,sum=L.reduce((t,x)=>t+x.f.size,0);
+  $('#ipCount').innerHTML=`<b>${L.length}장</b>/${IP.max}장 | <b>${+(sum/1048576).toFixed(1)}MB</b>/50MB`;
+  const opts=v=>`<option value="">교재를 골라 주세요</option><option value="*"${v==='*'?' selected':''}>위 입력칸의 교재</option>`+books().map(b=>`<option value="${esc(b.id)}"${v===b.id?' selected':''}>${esc((b.cat||'기타')+' · '+b.name)}</option>`).join('');
+  $('#ipList').innerHTML=L.map((x,i)=>`<li data-i="${i}"><img src="${x.url}" alt=""><span class="nm">${esc(x.f.name)}</span><select aria-label="붙일 교재">${opts(x.to)}</select><button type="button" class="x" aria-label="빼기">×</button></li>`).join('');
+  $('#ipOk').disabled=!L.length}
+function ipAdd(files){for(const f of files){
+    if(!/^image\/(jpeg|png|gif|bmp|x-ms-bmp)$/.test(f.type)){toast('JPG, GIF, PNG, BMP 파일만 넣을 수 있습니다');continue}
+    if(f.size>IP.one){toast('한 장당 10MB까지 넣을 수 있습니다');continue}
+    if(IP.items.length>=IP.max){toast('한 번에 10장까지 넣을 수 있습니다');break}
+    if(IP.items.reduce((t,x)=>t+x.f.size,0)+f.size>IP.all){toast('한 번에 50MB까지 넣을 수 있습니다');break}
+    const hit=books().find(b=>ipKey(b.name)===ipKey(f.name));
+    IP.items.push({f,url:URL.createObjectURL(f),to:hit?hit.id:''})}
+  if(IP.items.length===1&&!IP.items[0].to){const c=bSelIds();IP.items[0].to=SB.bEdit?'*':c.length===1?c[0]:'*'}
+  ipRender()}
+function ipClose(){IP.items.forEach(x=>URL.revokeObjectURL(x.url));IP.items=[];$('#imgPop').hidden=true}
+const ipShrink=url=>new Promise((ok,bad)=>{const im=new Image();im.onerror=bad;im.onload=()=>{const w=Math.min(160,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+  let d=c.toDataURL('image/jpeg',.78);if(d.length>40000)d=c.toDataURL('image/jpeg',.5);d.length>40000?bad():ok(d)};im.src=url});
+$('#bImgBtn').onclick=()=>{if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');ipClose();$('#imgPop').hidden=false;ipRender()};
 $('#bImgDel').onclick=()=>{SB.bImg='';bImgShow('')};
-$('#bImgFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('이미지 파일을 골라 주세요');
-  const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);toast('이미지를 읽지 못했습니다')};
-  im.onload=()=>{URL.revokeObjectURL(u);const w=Math.min(160,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
-    let d=c.toDataURL('image/jpeg',.78);if(d.length>40000)d=c.toDataURL('image/jpeg',.5);if(d.length>40000)return toast('이미지가 너무 큽니다. 더 작은 이미지를 골라 주세요');SB.bImg=d;bImgShow(d);toast('표지를 '+w+'×'+h+'으로 줄여 붙였습니다')};im.src=u};
+$('#ipDrop').onclick=()=>$('#bImgFile').click();
+$('#bImgFile').onchange=e=>{const a=[...e.target.files];e.target.value='';ipAdd(a)};
+['dragover','dragleave','drop'].forEach(t=>$('#imgPop').addEventListener(t,e=>{e.preventDefault();$('#ipDrop').classList.toggle('over',t==='dragover');if(t==='drop')ipAdd([...e.dataTransfer.files])}));
+$('#ipList').addEventListener('change',e=>{const li=e.target.closest('li');if(li)IP.items[li.dataset.i].to=e.target.value});
+$('#ipList').addEventListener('click',e=>{const x=e.target.closest('.x');if(!x)return;const i=+x.closest('li').dataset.i;URL.revokeObjectURL(IP.items[i].url);IP.items.splice(i,1);ipRender()});
+$('#ipNo').onclick=ipClose;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#imgPop').hidden)ipClose()});
+$('#ipOk').onclick=async()=>{const L=IP.items.slice(),to=L.map(x=>x.to);
+  if(to.some(v=>!v))return toast('사진마다 붙일 교재를 골라 주세요');
+  if(new Set(to).size!==to.length)return toast('같은 교재를 두 번 골랐습니다');
+  $('#ipOk').disabled=true;let data;
+  try{data=await Promise.all(L.map(x=>ipShrink(x.url)))}catch(_){$('#ipOk').disabled=false;return toast('읽지 못했거나 너무 큰 이미지가 있습니다')}
+  const ops=[];L.forEach((x,i)=>{if(x.to==='*'){SB.bImg=data[i];bImgShow(data[i])}else{const b=bookById(x.to);if(b){ops.push({col:'books',id:b.id,obj:{...b,img:data[i]}});if(SB.bEdit===b.id){SB.bImg=data[i];bImgShow(data[i])}}}});
+  ipClose();if(ops.length){save(ops,ops.length+'권의 표지를 저장했습니다');renderShop()}else toast('표지를 붙였습니다 · 아래 저장 버튼을 눌러야 반영됩니다')};
 function resetB(){SB.bEdit=null;SB.bImg=undefined;bImgShow('');$('#bForm').reset();$('#bSubmit').textContent='교재목록에 넣기';$('#bCancel').hidden=true}
 $('#bCancel').onclick=resetB;
 const price=v=>+String(v||'').replace(/[^\d]/g,'')||0;
