@@ -91,13 +91,15 @@ textarea{resize:vertical;width:100%}
 #cStP button[data-v].on,#cFilter button[data-f=예정].on,#cFilter button[data-f=진행중].on,#cFilter button[data-f=완료].on{background:var(--sc);color:#fff;border-color:var(--sc)}
 .lockbar{background:#FFF6DC;color:#7A5600;border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px}
 .empty{color:var(--muted);font-size:14px;padding:14px 0;text-align:center;border:1px dashed var(--line);border-radius:10px}
-#imgPop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}#imgPop[hidden]{display:none}
-#imgPop .box{background:#fff;border-radius:12px;width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3)}
-#imgPop h3{margin:0;padding:14px 18px;font-size:17px;border-bottom:1px solid var(--line);background:#F7F9F8}#imgPop .body{padding:14px 18px;overflow:auto}
+.xpop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}.xpop[hidden]{display:none}
+.xpop .box{background:#fff;border-radius:12px;width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.xpop h3{margin:0;padding:14px 18px;font-size:17px;border-bottom:1px solid var(--line);background:#F7F9F8}.xpop .body{padding:14px 18px;overflow:auto}
 #ipCount{font-weight:700;font-size:13px;margin-bottom:8px}#ipCount b{color:#1B9A4A}
 #ipDrop{display:block;width:100%;border:1.5px dashed #C9D5D1;border-radius:10px;background:#FCFDFD;padding:34px 12px;text-align:center;color:var(--muted);font:inherit;cursor:pointer}#ipDrop.over{border-color:var(--green);background:var(--green-soft)}#ipDrop i{display:block;font-style:normal;font-size:28px;color:#1B9A4A;line-height:1;margin-bottom:8px}
 #ipList{list-style:none;margin:10px 0 0;padding:0}#ipList li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}#ipList img{width:40px;height:50px;object-fit:contain;flex:none}#ipList .nm{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ipList select{flex:1.4;min-width:0;border:1.5px solid var(--line);border-radius:8px;padding:.35em;font:inherit;font-size:13px}#ipList .x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--muted)}
-#imgPop .hint b{color:#1B9A4A}#imgPop .foot{display:flex;gap:8px;justify-content:center;padding:12px;border-top:1px solid var(--line)}#imgPop .foot .btn{min-width:90px}#ipOk:disabled{opacity:.45;cursor:default}
+.xpop .hint b{color:#1B9A4A}.xpop .foot{display:flex;gap:8px;justify-content:center;padding:12px;border-top:1px solid var(--line)}.xpop .foot .btn{min-width:90px}#ipOk:disabled{opacity:.45;cursor:default}
+.xdrop{display:block;width:100%;border:1.5px dashed #C9D5D1;border-radius:10px;background:#FCFDFD;padding:22px 12px;color:var(--muted);font:inherit;cursor:pointer}.xdrop.over{border-color:var(--green);background:var(--green-soft)}
+#xlPop .box{width:min(640px,100%)}#xlTable{max-height:260px;overflow:auto}#xlTable table{width:100%;border-collapse:collapse;font-size:12.5px}#xlTable td,#xlTable th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}#xlTable tr.bad td{color:#C2413A;background:#FFF3F2}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 
 /* 목록 */
@@ -875,7 +877,20 @@ body:not(.role-master):not(.role-admin):not(.role-manager) :is(#bdCard h2 .hint,
   <div class="b-tools"><button class="btn sm" id="backBtn">입력 화면으로</button><button class="btn sm" id="fsBtn">전체화면</button></div>
 </section>
 <div class="cs-pop" id="csPop" hidden><div class="box"><h3 id="csPopT">오늘의 상담 일정</h3><ul id="csPopL"></ul><div class="row" style="margin-top:14px"><button class="btn" type="button" id="csPopGo">상담사항 보기</button><button class="btn primary" type="button" id="csPopOk">확인</button></div></div></div>
-<div id="imgPop" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="ipTitle">
+<div id="xlPop" class="xpop" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="xlTitle">
+  <h3 id="xlTitle">교재 리스트 일괄 업로드</h3>
+  <div class="body">
+    <p style="margin:0 0 8px"><b>1.</b> 양식을 받아 교재를 적어 주세요. 지금 등록된 교재가 들어 있습니다.</p>
+    <button type="button" class="btn" id="xlTpl">엑셀 양식 다운로드</button>
+    <p style="margin:14px 0 8px"><b>2.</b> 작성한 파일을 올려 주세요.</p>
+    <button type="button" class="xdrop" id="xlDrop">파일을 끌어다 놓거나 눌러서 고르세요 (xlsx, csv)</button>
+    <div id="xlInfo" style="margin-top:10px;font-weight:700;font-size:13px"></div>
+    <div id="xlDup" hidden style="margin:6px 0;font-size:13px">이미 있는 교재: <label><input type="radio" name="xlDupM" value="over" checked> 덮어쓰기</label> <label><input type="radio" name="xlDupM" value="skip"> 건너뛰기</label></div>
+    <div id="xlTable"></div>
+  </div>
+  <div class="foot"><button type="button" class="btn primary" id="xlOk" disabled>업로드</button><button type="button" class="btn" id="xlNo">취소</button></div>
+</div></div>
+<div id="imgPop" class="xpop" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="ipTitle">
   <h3 id="ipTitle">교재이미지 첨부</h3>
   <div class="body"><div id="ipCount"></div>
     <button type="button" id="ipDrop"><i>＋</i>마우스로 드래그해서 이미지를 추가해주세요.<br>(눌러서 파일을 고를 수도 있습니다)</button>
@@ -1778,7 +1793,7 @@ $('#ipOk').onclick=async()=>{const L=IP.items.slice(),to=L.map(x=>x.to);
   $('#ipOk').disabled=true;let data;
   try{data=await Promise.all(L.map(x=>ipShrink(x.url)))}catch(_){$('#ipOk').disabled=false;return toast('읽지 못했거나 너무 큰 이미지가 있습니다')}
   const ops=[];L.forEach((x,i)=>{if(x.to==='*'){SB.bImg=data[i];bImgShow(data[i])}else{const b=bookById(x.to);if(b){ops.push({col:'books',id:b.id,obj:{...b,img:data[i]}});if(SB.bEdit===b.id){SB.bImg=data[i];bImgShow(data[i])}}}});
-  ipClose();if(ops.length){save(ops,ops.length+'권의 표지를 저장했습니다');renderShop()}else toast('표지를 붙였습니다 · 아래 저장 버튼을 눌러야 반영됩니다')};
+  ipClose();if(ops.length){saveBig(ops,ops.length+'권의 표지를 저장했습니다').then(renderShop)}else toast('표지를 붙였습니다 · 아래 저장 버튼을 눌러야 반영됩니다')};
 function resetB(){SB.bEdit=null;SB.bImg=undefined;bImgShow('');$('#bForm').reset();$('#bSubmit').textContent='교재목록에 넣기';$('#bCancel').hidden=true}
 $('#bCancel').onclick=resetB;
 const price=v=>+String(v||'').replace(/[^\d]/g,'')||0;
@@ -1822,15 +1837,47 @@ const bSelIds=()=>[...SB.bSel].filter(id=>bookById(id));
 $('#bEditSel').onclick=()=>{if(!adm())return;const a=bSelIds();if(a.length!==1)return toast(a.length?'수정은 교재를 한 권만 선택해 주세요':'교재 카드 왼쪽 위에서 수정할 교재를 체크해 주세요');bStartEdit(a[0])};
 $('#bDelSel').onclick=$('#bPickDel').onclick=function(){if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');const a=bSelIds();if(!a.length)return toast('삭제할 교재를 체크해 주세요');
   arm(this,`정말 ${a.length}권 삭제`,()=>{if(a.includes(SB.bEdit))resetB();a.forEach(id=>SB.bSel.delete(id));save(a.map(id=>({col:'books',id,del:true})),a.length+'권을 목록에서 뺐습니다')})};
-$('#bUpBtn').onclick=()=>{if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');$('#bUpFile').click()};
-$('#bUpFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let rows=[];
-  try{if(/\.xlsx?$/i.test(f.name)){const X=await loadXlsx(),wb=X.read(await f.arrayBuffer(),{type:'array'});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}).map(r=>[r[0],r[1],r[2]])}
-    else{const t=(await f.text()).replace(/^\uFEFF/,'');rows=t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.includes(' / ')?l.split(' / '):l.includes('\t')?l.split('\t'):l.split(','))}}
-  catch(_){return toast('파일을 읽지 못했습니다')}
-  rows=rows.map(r=>r.map(x=>String(x==null?'':x).trim())).filter(r=>r[1]);if(rows.length&&/^(분류|category)$/i.test(rows[0][0])&&/교재|name/i.test(rows[0][1]))rows.shift();
-  if(!rows.length)return toast('분류 · 교재명 · 금액 순서의 줄을 찾지 못했습니다');
-  $('#bBulk').value=rows.map(r=>[r[0],r[1],String(r[2]||'').replace(/[^\d]/g,'')].filter((x,i)=>i<2||x).join(' / ')).join('\n');$('#bBulk').rows=12;
-  toast(rows.length+'줄을 불러왔습니다 · 확인 후 \'한 번에 추가\'를 눌러 주세요');$('#bBulk').scrollIntoView({block:'center',behavior:'smooth'})};
+/* 교재 리스트 일괄 업로드: 엑셀 양식 받기 → 올리기 → 미리 보기 → 업로드 */
+const XL={rows:[]},XL_HEAD=['분류','교재명','금액','노출(O/X)'];
+/* 한 번에 저장하는 크기에 한도가 있어 나눠 보냄(표지 이미지가 크기 때문) */
+async function saveBig(ops,msg){let part=[],len=0;const parts=[];for(const o of ops){const n=JSON.stringify(o).length+1;if(part.length&&(len+n>300000||part.length>=300)){parts.push(part);part=[];len=0}part.push(o);len+=n}if(part.length)parts.push(part);
+  try{for(const x of parts)await Store.write(x);toast(msg);return true}catch(e){console.error(e);toast(/[가-힣]/.test(e.message||'')?e.message:'저장하지 못했습니다 · 인터넷 연결을 확인해 주세요');return false}}
+function xlClose(){XL.rows=[];$('#xlPop').hidden=true}
+function xlRender(){const L=XL.rows,good=L.filter(r=>!r.err),dup=good.filter(r=>r.ex).length;
+  $('#xlInfo').textContent=L.length?`읽은 줄 ${L.length} · 새 교재 ${good.length-dup} · 이미 있는 교재 ${dup} · 제외 ${L.length-good.length}`:'';
+  $('#xlDup').hidden=!dup;$('#xlOk').disabled=!good.length;
+  $('#xlTable').innerHTML=L.length?`<table><tr>${['줄',...XL_HEAD,'상태'].map(h=>`<th>${h}</th>`).join('')}</tr>${L.map(r=>`<tr class="${r.err?'bad':''}"><td>${r.n}</td><td>${esc(r.cat)}</td><td>${esc(r.name)}</td><td>${esc(r.pr)}</td><td>${esc(r.show)}</td><td>${esc(r.err||(r.ex?'이미 있음':'새 교재'))}</td></tr>`).join('')}</table>`:''}
+async function xlRead(f){if(!f)return;XL.rows=[];xlRender();$('#xlInfo').textContent='읽는 중…';let raw=[];
+  try{if(/\.xlsx?$/i.test(f.name)){const X=await loadXlsx(),wb=X.read(await f.arrayBuffer(),{type:'array'});raw=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+    else if(/\.csv$/i.test(f.name)){const t=(await f.text()).replace(/^\uFEFF/,'');raw=t.split(/\r?\n/).map(l=>{const a=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){a.push(c);c=''}else c+=ch}a.push(c);return a})}
+    else{$('#xlInfo').textContent='';return toast('xlsx 또는 csv 파일을 올려 주세요')}}
+  catch(_){$('#xlInfo').textContent='';return toast('파일을 읽지 못했습니다')}
+  const have=new Map((D.books||[]).map(b=>[(b.cat||'')+'|'+(b.name||''),b])),seen=new Set(),out=[];
+  raw.forEach((r,i)=>{const [cat,name,pr,show]=[0,1,2,3].map(k=>String(r[k]==null?'':r[k]).trim());
+    if(!cat&&!name&&!pr&&!show)return;if(i===0&&/^(분류|category)$/i.test(cat))return;
+    const k=cat+'|'+name,sh=show.toUpperCase();
+    const err=!cat?'분류 없음':!name?'교재명 없음':pr&&!/^[\d,\s]+원?$/.test(pr)?'금액이 숫자가 아님':sh&&sh!=='O'&&sh!=='X'?'노출은 O 또는 X':seen.has(k)?'파일 안에서 중복':'';
+    if(!err)seen.add(k);out.push({n:i+1,cat,name,pr,show:sh,err,ex:err?null:have.get(k)||null})});
+  if(out.length>500){$('#xlInfo').textContent='';return toast('한 번에 500줄까지 올릴 수 있습니다')}
+  XL.rows=out;xlRender();if(!out.length)toast('교재를 적은 줄이 없습니다')}
+$('#bUpBtn').onclick=()=>{if(!adm())return toast('교재 목록은 원장님·팀장님만 바꿀 수 있습니다');XL.rows=[];$('#xlPop').hidden=false;xlRender()};
+$('#xlNo').onclick=xlClose;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#xlPop').hidden)xlClose()});
+$('#xlDrop').onclick=()=>$('#bUpFile').click();
+$('#bUpFile').onchange=e=>{const f=e.target.files[0];e.target.value='';xlRead(f)};
+['dragover','dragleave','drop'].forEach(t=>$('#xlPop').addEventListener(t,e=>{e.preventDefault();$('#xlDrop').classList.toggle('over',t==='dragover');if(t==='drop')xlRead(e.dataTransfer.files[0])}));
+$('#xlTpl').onclick=async()=>{const cur=books(),rows=[XL_HEAD,...(cur.length?cur.map(b=>[b.cat||'기타',b.name,+b.price||'',+b.hide?'X':'O']):[['틴즈1','T1 R',35000,'O'],['파닉스','Phonics 1','','O']])];
+  try{const X=await loadXlsx(),wb=X.utils.book_new(),ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:16},{wch:44},{wch:10},{wch:10}];X.utils.book_append_sheet(wb,ws,'교재목록');X.writeFile(wb,'교재목록_업로드_양식.xlsx')}
+  catch(_){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x).join(',')).join('\r\n')],{type:'text/csv'}));a.download='교재목록_업로드_양식.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}};
+$('#xlOk').onclick=async()=>{if(!adm())return;const over=document.querySelector('[name=xlDupM]:checked').value==='over',ops=[];let add=0,upd=0,skip=0;
+  XL.rows.filter(r=>!r.err).forEach((r,i)=>{const ex=r.ex;
+    if(!ex){ops.push({col:'books',id:uid(),obj:{cat:r.cat,name:r.name,price:price(r.pr),createdAt:Date.now()+i,...(r.show==='X'?{hide:1}:{}),...(BOOK_IMG[r.name]?{img:BOOK_IMG[r.name]}:{})}});add++;return}
+    const np=r.pr?price(r.pr):(+ex.price||0),nh=r.show?(r.show==='X'?1:0):(+ex.hide?1:0);
+    if(!over||(np===(+ex.price||0)&&nh===(+ex.hide?1:0))){skip++;return}
+    ops.push({col:'books',id:ex.id,obj:{...ex,price:np,hide:nh}});upd++});
+  const bad=XL.rows.filter(r=>r.err).length,msg=`${add}권 등록, ${upd}권 수정, ${skip}권 그대로, ${bad}줄 제외`;
+  if(!ops.length){xlClose();return toast(msg)}
+  $('#xlOk').disabled=true;if(await saveBig(ops,msg)){xlClose();renderShop()}else $('#xlOk').disabled=false};
 const itemsOf=r=>r.items&&r.items.length?r.items:[{name:r.item||'',qty:r.qty||''}];
 const RQ_GRP={open:['req','ordered',''],ok:['ok','done'],cancel:['cancel'],short:['short']};
 function renderRq(){
