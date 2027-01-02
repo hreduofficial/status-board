@@ -591,6 +591,8 @@ function writeOps(token, opsJson) {
     var bad = ops.filter(function (o) {
       if (o.col === 'settings') return false;
       var mu = menuOf_(o.col); if (!mu) return true;
+      /* 교재 목록 추가·수정·삭제는 원장님·팀장님만 (화면과 같은 규칙) */
+      if (o.col === 'books' && u.role !== 'admin' && u.role !== 'manager') return true;
       var l = lv_(u, mu); if (l >= 2) return false;
       /* 차량 '보기' 권한(지원팀): 운행 시작·대기·종료와 탑승·미탑승 기록만 남길 수 있음 (삭제 불가) */
       if (l === 1 && mu === 'vh' && (o.col === 'trips' || o.col === 'boards') && !o.del) return false;
