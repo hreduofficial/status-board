@@ -479,6 +479,7 @@ body.split.ro-mk [data-pane=mk]>.col:first-child{display:none}
 .ptctl button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--green)}.ptctl button.rdel{color:#C2413A}
 body.ro-rk #ptCtl,body.ro-rk #ptAddRow,body.ro-rk #ptList [data-act=pdel]{display:none!important}
 #ptList .pdel{margin-left:6px}
+body:not(.role-master):not(.role-admin):not(.role-manager) :is(#bdCard h2 .hint,#bdCount,#bdFilter [data-f=all]){display:none!important}
 </style>
 </head>
 <body>
@@ -1596,6 +1597,7 @@ function bdDate(v){
   return null}
 const bdRec=(name,en,grade,dt)=>({name,en:en||'',grade:grade||'',birth:dt.y?dt.y+'-'+bdPad(dt.m)+'-'+bdPad(dt.d):'',month:dt.m,day:dt.d});
 function renderBd(){const cm=new Date().getMonth()+1,all=D.birthdays||[];let a=all.slice();
+  if(S.role!=='admin'&&S.role!=='manager'){S.bdFilter='month';segOn('#bdFilter','month')}
   if(S.bdFilter==='month')a=a.filter(x=>+x.month===cm);
   a.sort((x,y)=>(+x.month-+y.month)||((+x.day||99)-(+y.day||99))||String(x.name).localeCompare(String(y.name),'ko'));
   $('#bdCount').textContent=`${cm}월 생월자 ${all.filter(x=>+x.month===cm).length}명 · 전체 ${all.length}명`;
