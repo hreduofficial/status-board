@@ -318,6 +318,7 @@ body.role-admin .roomctl,body.role-master .roomctl{display:flex}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:10px}
 .bk{border:1.5px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s;min-width:0}
 .bk{position:relative}.bk .bpick{position:absolute;top:0;left:0;padding:8px;line-height:0;cursor:pointer}.bk .bpick input{width:18px;height:18px;margin:0;cursor:pointer}.bk.pick{padding-top:30px}
+.bk .mng{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-self:stretch}.bk .mng button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:5px 2px;font:700 11.5px var(--f-ko);cursor:pointer;color:inherit;white-space:nowrap}.bk .mng button[data-m=del]{color:#C2413A}.bk.off{background:#F1F1F1;border-style:dashed}.bk.off .bimg,.bk.off .bn{opacity:.5}.bk .offtag{align-self:flex-start;font-size:11px;font-weight:800;background:#555;color:#fff;border-radius:999px;padding:.1em .7em}.bk .bed{width:100%;box-sizing:border-box;border:1.5px solid var(--green);border-radius:8px;padding:.4em .5em;font:inherit;font-size:14px}
 .bk:hover{border-color:var(--green);box-shadow:0 4px 14px rgba(18,112,95,.12)}
 .bk.in{border-color:var(--green);background:var(--green-soft)}
 .bk .bc{font-size:11.5px;font-weight:800;color:var(--green)}.bimg{width:64px;height:auto;border-radius:6px;display:block;margin:0 auto 4px;box-shadow:0 1px 4px rgba(0,0,0,.15)}.bimg.sm{width:28px;display:inline-block;vertical-align:middle;margin:0 8px 0 0}
@@ -1673,19 +1674,22 @@ function renderShop(){
   if(SB.bCat&&!cats.includes(SB.bCat))SB.bCat='';
   $('#bCats').innerHTML=cats.length>1?[`<button type="button" class="${SB.bCat?'':'on'}" data-v="">전체</button>`,...cats.map(c=>`<button type="button" class="${SB.bCat===c?'on':''}" data-v="${esc(c)}">${esc(c)}</button>`)].join(''):'';
   const qs=$('#bSearch').value.trim().toLowerCase();
-  const a=all.filter(b=>(!SB.bCat||(b.cat||'기타')===SB.bCat)&&(!qs||(b.name+' '+(b.cat||'')).toLowerCase().includes(qs)));
+  const a=all.filter(b=>(adm()||!+b.hide)&&(!SB.bCat||(b.cat||'기타')===SB.bCat)&&(!qs||(b.name+' '+(b.cat||'')).toLowerCase().includes(qs)));
   $('#bGrid').innerHTML=a.length?a.map(b=>{const n=cart[b.id]||0;
-    return `<div class="bk${n?' in':''}${adm()?' pick':''}" data-id="${esc(b.id)}">${adm()?`<label class="bpick"><input type="checkbox" data-id="${esc(b.id)}" ${SB.bSel.has(b.id)?'checked':''} aria-label="${esc(b.name)} 선택"></label>`:''}${b.img?`<img class="bimg" src="${esc(b.img)}" alt="">`:''}<div class="bc">${esc(b.cat||'기타')}</div><div class="bn">${esc(b.name)}</div><div class="bp">${won(b.price)}</div>
-      ${n?`<div class="step"><button type="button" data-a="-">−</button><b>${n}</b><button type="button" data-a="+">+</button></div>`:`<button type="button" class="btn sm primary" data-a="+">담기</button>`}</div>`}).join('')
+    const off=+b.hide,ed=adm()&&SB.mng&&SB.mng.id===b.id?SB.mng:null;
+    const inp=f=>`<input class="bed" data-f="${f}" value="${esc(ed.val)}" ${f==='price'?'inputmode="numeric" maxlength="7" aria-label="교재비"':'maxlength="80" aria-label="교재명"'}>`;
+    return `<div class="bk${n?' in':''}${adm()?' pick':''}${off?' off':''}" data-id="${esc(b.id)}">${adm()?`<label class="bpick"><input type="checkbox" data-id="${esc(b.id)}" ${SB.bSel.has(b.id)?'checked':''} aria-label="${esc(b.name)} 선택"></label>`:''}${b.img?`<img class="bimg" src="${esc(b.img)}" alt="">`:''}<div class="bc">${esc(b.cat||'기타')}</div>${off?'<span class="offtag">미노출</span>':''}<div class="bn">${ed&&ed.f==='name'?inp('name'):esc(b.name)}</div><div class="bp">${ed&&ed.f==='price'?inp('price'):won(b.price)}</div>
+      ${ed?`<div class="mng"><button type="button" data-m="ok">저장</button><button type="button" data-m="no">취소</button></div>`:off?'':n?`<div class="step"><button type="button" data-a="-">−</button><b>${n}</b><button type="button" data-a="+">+</button></div>`:`<button type="button" class="btn sm primary" data-a="+">담기</button>`}${adm()&&!ed?`<div class="mng"><button type="button" data-m="name">교재명 수정</button><button type="button" data-m="price">교재비 수정</button><button type="button" data-m="del">교재 삭제</button><button type="button" data-m="hide">${off?'다시 노출':'교재 미노출'}</button></div>`:''}</div>`}).join('')
     :`<div class="empty" style="grid-column:1/-1;padding:24px 0;text-align:center;color:var(--muted)">${all.length?'찾는 교재가 없습니다':(adm()?'아직 등록된 교재가 없습니다. 아래 \'교재 목록 관리\'에서 학원 교재를 넣어 주세요.':'아직 등록된 교재가 없습니다. 원장님이 교재 목록을 넣으면 여기에 보입니다.')}</div>`;
   $('#bAdmin').hidden=!adm();$('#bPickBar').hidden=!adm()||!all.length;
   $('#bCatList').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+  if(SB.mng&&SB.mng.focus){const i=$('#bGrid .bed');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
   bRaiseRender();
   if(adm()&&!all.length&&!SB.bPre&&!$('#bBulk').value.trim()){SB.bPre=1;$('#bBulk').value=BOOK_PRESET;$('#bBulk').rows=12}
   renderCart();
 }
 function renderCart(){
-  Object.keys(cart).forEach(id=>{if(!bookById(id)||!(cart[id]>0))delete cart[id]});
+  Object.keys(cart).forEach(id=>{if(!bookById(id)||+bookById(id).hide||!(cart[id]>0))delete cart[id]});
   const ids=Object.keys(cart),tot=ids.reduce((s,id)=>s+cart[id],0),sum=ids.reduce((s,id)=>s+(+bookById(id).price||0)*cart[id],0);
   $('#kCount').textContent=tot+'권';
   $('#kList').innerHTML=ids.length?ids.map(id=>{const b=bookById(id);
@@ -1706,7 +1710,7 @@ function renderBag(){
 }
 $('#bagList').addEventListener('click',e=>{const b=e.target.closest('button'),li=e.target.closest('li[data-k]');if(!b||!li)return;bag=bag.filter(x=>x.k!==li.dataset.k);saveBag();renderBag()});
 function bump(id,a){if(a==='+')cart[id]=(cart[id]||0)+1;else if(a==='-')cart[id]=(cart[id]||0)-1;else delete cart[id];if(!(cart[id]>0))delete cart[id];saveCart();renderShop()}
-$('#bGrid').addEventListener('click',e=>{const k=e.target.closest('.bk');if(!k||e.target.closest('.bpick'))return;const b=e.target.closest('button');bump(k.dataset.id,b?b.dataset.a:'+')});
+$('#bGrid').addEventListener('click',e=>{const k=e.target.closest('.bk');if(!k||e.target.closest('.bpick,.bed'))return;const m=e.target.closest('.mng button');if(m)return bMng(k.dataset.id,m);if(k.classList.contains('off')||k.querySelector('.bed'))return;const b=e.target.closest('button');bump(k.dataset.id,b?b.dataset.a:'+')});
 $('#kList').addEventListener('click',e=>{const b=e.target.closest('button'),li=e.target.closest('li[data-id]');if(b&&li)bump(li.dataset.id,b.dataset.a)});
 $('#bCats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){SB.bCat=b.dataset.v;renderShop()}});
 $('#bSearch').addEventListener('input',renderShop);
@@ -1757,6 +1761,17 @@ function bBulkRun(){if(!adm())return;const have=new Map((D.books||[]).map(b=>[(b
     const [cat,name,pr]=p.length===1?['',p[0],'']:p;return {col:'books',id:uid(),obj:{cat,name:name||cat,price:price(pr),createdAt:Date.now(),...(BOOK_IMG[name]?{img:BOOK_IMG[name]}:{})}}}).filter(o=>o.obj.name).filter(o=>{const k=o.obj.cat+'|'+o.obj.name,ex=have.get(k);if(ex){if(o.obj.img&&!ex.img){upOps.push({col:'books',id:ex.id,obj:{...ex,img:o.obj.img}});upd++}else skip++;return false}have.set(k,o.obj);return true});
   if(!ops.length&&!upOps.length)return toast(skip?'이미 모두 등록된 교재입니다':'넣을 교재를 한 줄에 하나씩 적어 주세요');save([...ops,...upOps],ops.length+'권을 추가했습니다'+(upOps.length?' · 표지 '+upOps.length+'권':'')+(skip?' (이미 있는 '+skip+'권은 건너뜀)':''));$('#bBulk').value=''}
 function bStartEdit(id){const k=bookById(id);if(!k)return;SB.bEdit=id;$('#bCat').value=k.cat||'';$('#bName').value=k.name||'';$('#bPrice').value=k.price||'';SB.bImg=undefined;bImgShow(k.img||'');$('#bSubmit').textContent='수정 저장';$('#bCancel').hidden=false;$('#bAdmin').open=true;$('#bName').focus();$('#bForm').scrollIntoView({block:'center',behavior:'smooth'})}
+/* 카드마다: 교재명 수정 · 교재비 수정 · 삭제 · 미노출 */
+function bMng(id,btn){const b=bookById(id),act=btn.dataset.m;if(!b||!adm())return;
+  if(act==='name'||act==='price'){SB.mng={id,f:act,val:String(act==='name'?b.name:b.price||''),focus:true};return renderShop()}
+  if(act==='no'){SB.mng=null;return renderShop()}
+  if(act==='ok'){const ed=SB.mng;if(!ed||ed.id!==id)return;const v=ed.f==='name'?ed.val.trim():price(ed.val);
+    if(ed.f==='name'&&!v)return toast('교재명을 넣어 주세요');SB.mng=null;
+    save([{col:'books',id,obj:{...b,[ed.f]:v}}],ed.f==='name'?'교재명을 수정했습니다':'교재비를 수정했습니다');return renderShop()}
+  if(act==='hide'){const h=+b.hide?0:1;save([{col:'books',id,obj:{...b,hide:h}}],h?'교재를 미노출로 바꿨습니다':'교재를 다시 노출합니다');return renderShop()}
+  if(act==='del')arm(btn,'정말 삭제',()=>{if(SB.bEdit===id)resetB();SB.bSel.delete(id);save([{col:'books',id,del:true}],'교재를 목록에서 뺐습니다');renderShop()})}
+$('#bGrid').addEventListener('input',e=>{if(e.target.classList.contains('bed')&&SB.mng)SB.mng.val=e.target.value});
+$('#bGrid').addEventListener('keydown',e=>{if(!e.target.classList.contains('bed'))return;const k=e.target.closest('.bk');if(e.key==='Enter'){e.preventDefault();e.stopPropagation();k.querySelector('[data-m=ok]').click()}else if(e.key==='Escape')k.querySelector('[data-m=no]').click()});
 $('#bGrid').addEventListener('change',e=>{const c=e.target.closest('.bpick input');if(c)c.checked?SB.bSel.add(c.dataset.id):SB.bSel.delete(c.dataset.id)});
 const bSelIds=()=>[...SB.bSel].filter(id=>bookById(id));
 $('#bEditSel').onclick=()=>{if(!adm())return;const a=bSelIds();if(a.length!==1)return toast(a.length?'수정은 교재를 한 권만 선택해 주세요':'교재 카드 왼쪽 위에서 수정할 교재를 체크해 주세요');bStartEdit(a[0])};
