@@ -558,7 +558,7 @@ body:not(.role-master):not(.role-admin):not(.role-manager) :is(#bdCard h2 .hint,
     <p class="hint" style="margin:10px 0 0">목록에서 '보강 잡기'를 누르면 보강 탭으로 넘어가 이름, 학년, 사유가 미리 채워집니다.</p>
   </form></div>
   <div class="col"><section class="card" id="tCard">
-    <h2>출석부 Attendance <small class="hint" id="tHint"></small></h2>
+    <h2>출석부 <small class="hint" id="tHint"></small></h2>
     <div id="tList"></div>
   </section><section class="card" id="aBoard">
     <h2>선생님별 출석 현황 <small class="hint">날짜를 고르면 그 요일의 수업이 시간순으로 나옵니다</small></h2>
@@ -583,7 +583,7 @@ body:not(.role-master):not(.role-admin):not(.role-manager) :is(#bdCard h2 .hint,
       <label class="f full">결석 날짜<input id="mAbs" type="date"></label>
       <label class="f">보강 날짜<input id="mDate" type="date" required></label>
       <div class="f">보강 시작 시간<input id="mTime" type="time" required><label style="display:flex;gap:6px;align-items:center;font-weight:600;margin-top:6px"><input type="checkbox" id="mTbd" style="width:auto;margin:0"> 추후 입력</label></div>
-      <label class="f full">보강 소요 Time<select id="mDur"></select></label>
+      <label class="f full">보강 소요 시간<select id="mDur"></select></label>
       <div class="f full">강의실<div class="picks" id="mRoom"></div><div class="roomctl" data-t="m"><input maxlength="20" placeholder="강의실 이름 입력"><button type="button" data-act="add">추가하기</button><button type="button" data-act="del" class="rdel">삭제하기</button></div></div>
       <label class="f full">담당 선생님<input id="mTeacher" maxlength="20" list="teachers" placeholder="예) Jenny"></label>
       <div class="f full">보강 사유 (송출 화면에는 나오지 않음)<div class="picks" id="mReasonT"></div><input id="mReason" maxlength="80" placeholder="기타 사유를 적어 주세요 (예: 가족 행사)" hidden style="margin-top:6px"></div>
@@ -777,7 +777,7 @@ body:not(.role-master):not(.role-admin):not(.role-manager) :is(#bdCard h2 .hint,
         <label class="f">반 선택<select id="rClass"></select></label>
         <label class="f">학생 선택<select id="rStu"></select></label>
         <label class="f">배부 예정일<input id="rNeed" type="date"></label>
-        <label class="f full">메모<input id="rMemo" maxlength="80" placeholder="예) 음원 CD 포함"></label>
+        <label class="f full">메모<input id="rMemo" maxlength="80" placeholder="예) 신입생"></label>
       </div>
       <div class="row" style="margin-top:14px"><button class="btn primary" id="kAdd" style="flex:1">장바구니에 담기</button></div>
     </section>
@@ -1205,11 +1205,10 @@ function tMin(t){const m=String(t||'').match(/(\d{1,2})\s*(?:[:시]\s*(\d{1,2}))
 function tToday(m){const ds=String(m.days||'').replace(/\s/g,''),w=T_DOW[(new Date().getDay()+6)%7];return (!ds||ds.includes('매일')||ds.includes(w))&&tMin(m.time)>=0}
 const tId=m=>'c_'+today()+'_'+m.name+'_'+tMin(m.time);
 const T_BTN=[['출석','ok'],['결석','absent'],['병결','sick'],['지각','late'],['미확인','ask']];
-const T_EN={'출석':'Present','지각':'Late','병결':'Sick','여행':'Trip','확인필요':'Check','결석':'Absent'};
 const T_ST=[['출석','ok'],['지각','late'],['병결','sick'],['여행','etc'],['확인필요','ask'],['결석','absent']];
 function tAt(min){const d=new Date();d.setHours(0,0,0,0);return d.getTime()+min*60000}
 function tickTeach(){const els=document.querySelectorAll('#tList .tcd');if(!els.length)return;const now=Date.now();let re=false;
-  els.forEach(e=>{const r=Math.ceil((+e.dataset.end-now)/1000);if(r<=0){re=true;return}const m=Math.floor(r/60),sc=r%60;e.textContent=(e.classList.contains('wait')?'열리기까지 Opens in ':'마감까지 Closes in ')+pad(m)+':'+pad(sc);e.classList.toggle('urgent',!e.classList.contains('wait')&&r<=60)});
+  els.forEach(e=>{const r=Math.ceil((+e.dataset.end-now)/1000);if(r<=0){re=true;return}const m=Math.floor(r/60),sc=r%60;e.textContent=(e.classList.contains('wait')?'열리기까지 ':'마감까지 ')+pad(m)+':'+pad(sc);e.classList.toggle('urgent',!e.classList.contains('wait')&&r<=60)});
   if(re){const a=document.activeElement;if(a&&$('#tList').contains(a)&&a.blur)a.blur();$('#tList').dataset.h='';renderTeach();tickTeach()}}
 setInterval(()=>{if(S.role==='staff')tickTeach()},1000);
 function renderTeach(){
@@ -1219,11 +1218,11 @@ function renderTeach(){
   const g={};all.slice().sort((a,b)=>tMin(a.time)-tMin(b.time)||String(a.name).localeCompare(String(b.name),'ko')).forEach(m=>(g[m.time]=g[m.time]||[]).push(m));
   const DW=T_DOW[(d.getDay()+6)%7],DT=today();
   let h=Object.keys(g).map(k=>{const s0=tMin(k),op=now>=s0-T_OPEN&&now<=s0+T_CLOSE,st=now<s0-T_OPEN?'wait':op?'open':'end';
-    return `<div class="tg">${esc(DT)} (${DW}/${d.toLocaleDateString('en-US',{weekday:'short'})}) ${esc(k)} 수업 Class · ${g[k].length}명 students <span class="tstat ${op?'on':''}">${op?'체크 가능 Open':st==='wait'?pad(Math.floor((s0-T_OPEN)/60))+':'+pad((s0-T_OPEN)%60)+'에 열립니다 Opens at '+pad(Math.floor((s0-T_OPEN)/60))+':'+pad((s0-T_OPEN)%60):'마감 · 수정 불가 Closed'}</span>${op?`<span class="tcd" data-end="${tAt(s0+T_CLOSE+1)}">마감까지 Closes in --:--</span>`:st==='wait'?`<span class="tcd wait" data-end="${tAt(s0-T_OPEN)}">열리기까지 Opens in --:--</span>`:''}</div>`+g[k].map((m,i)=>{const r=rec[tId(m)]||{},t=r.type;
+    return `<div class="tg">${esc(DT)} (${DW}) ${esc(k)} 수업 · ${g[k].length}명 <span class="tstat ${op?'on':''}">${op?'체크 가능':st==='wait'?pad(Math.floor((s0-T_OPEN)/60))+':'+pad((s0-T_OPEN)%60)+'에 열립니다':'마감 · 수정 불가'}</span>${op?`<span class="tcd" data-end="${tAt(s0+T_CLOSE+1)}">마감까지 --:--</span>`:st==='wait'?`<span class="tcd wait" data-end="${tAt(s0-T_OPEN)}">열리기까지 --:--</span>`:''}</div>`+g[k].map((m,i)=>{const r=rec[tId(m)]||{},t=r.type;
       const dis=op?'':' disabled',gid='tg_'+esc(m.name)+'_'+tMin(m.time);
-      return `<div class="tst${op?'':' lock'}" data-name="${esc(m.name)}" data-time="${esc(m.time)}"><div class="nm">${i+1}. ${esc(m.name)}${m.en?` <small>${esc(m.en)}</small>`:''}${m.age?` <small>${esc(m.age)}yrs</small>`:''}</div><div class="bt">${T_ST.map(([x,c])=>`<label class="tr ${c}${t===x?' on':''}"><input type="radio" name="${gid}" value="${x}"${t===x?' checked':''}${dis}><span class="tx">${x}<small class="en2">${T_EN[x]}</small></span></label>`).join('')}</div><input class="tmemo" maxlength="100" placeholder="사유 메모 Reason (memo)" value="${esc(r.memo||'')}"${dis}></div>`}).join('')}).join('');
+      return `<div class="tst${op?'':' lock'}" data-name="${esc(m.name)}" data-time="${esc(m.time)}"><div class="nm">${i+1}. ${esc(m.name)}${m.en?` <small>${esc(m.en)}</small>`:''}${m.age?` <small>${esc(m.age)}세</small>`:''}</div><div class="bt">${T_ST.map(([x,c])=>`<label class="tr ${c}${t===x?' on':''}"><input type="radio" name="${gid}" value="${x}"${t===x?' checked':''}${dis}><span class="tx">${x}</span></label>`).join('')}</div><input class="tmemo" maxlength="100" placeholder="사유 메모" value="${esc(r.memo||'')}"${dis}></div>`}).join('')}).join('');
   if(!all.length)h=`<p class="empty" style="display:block">오늘 내 학생의 수업이 없습니다 No classes today</p>`;
-  $('#tHint').textContent='수업 시작 '+T_OPEN+'분 전부터 '+T_CLOSE+'분 후까지만 체크·수정할 수 있습니다 (Check-in opens '+T_OPEN+' min before class and closes '+T_CLOSE+' min after the start)';
+  $('#tHint').textContent='수업 시작 '+T_OPEN+'분 전부터 '+T_CLOSE+'분 후까지만 체크·수정할 수 있습니다';
   const act=document.activeElement;if(act&&act.classList&&act.classList.contains('tmemo')&&$('#tList').contains(act))return;
   if($('#tList').dataset.h!==h){$('#tList').innerHTML=h;$('#tList').dataset.h=h}
   tickTeach();
@@ -2060,8 +2059,9 @@ function csOpenToday(){
     $('#smWM').value=th.getFullYear()+'-'+String(th.getMonth()+1).padStart(2,'0');smFillWeeks(isoWeek(t));$('#smDay').value='';$('#smDay').dataset.h='';smFillDays();smLoad()}
 }
 
-/* ---------- 교육팀(원어민 선생님) 화면: 한글 옆에 영어 함께 표시 ---------- */
-const ENG_MAP={"로그아웃": "Logout", "공지": "Notice", "출석": "Attendance", "보강": "Makeup", "교재": "Books", "상담": "Counseling", "차량": "Vehicle", "불러오는 중…": "Loading…", "닫기": "Close", "취소": "Cancel", "등록": "Add", "저장": "Save", "삭제": "Delete", "수정": "Edit", "선택": "Select", "전체": "All", "오늘": "Today", "이번 주": "This week", "예정": "Upcoming", "완료": "Done", "없음": "None", "날짜": "Date", "시간": "Time", "메모": "Memo", "제목": "Title", "내용": "Content", "학년": "Grade", "영어 이름": "English name", "학생 이름": "Student name", "담당 선생님": "Teacher", "강의실": "Room", "구분": "Type", "상담일지": "Counseling Log", "주간": "Weekly", "월간": "Monthly", "상담월": "Month", "상담주간": "Week", "상담일": "Day", "담당학생명": "My Student", "담당학생 선택": "Select a student", "상담일 선택": "Select a day", "상담내용": "Notes", "상담 저장": "Save", "이 기간에 쓴 메모가 없습니다": "No notes in this period", "저장된 메모를 불러왔습니다": "Saved note loaded", "일": "Sun", "월": "Mon", "화": "Tue", "수": "Wed", "목": "Thu", "금": "Fri", "토": "Sat", "날짜를 누르면 그날 상담만 보입니다 (다시 누르면 해제) ·": "Tap a date to see that day only (tap again to clear) ·", "상담예정": "Scheduled", "상담진행중": "In progress", "상담완료": "Completed", "상담 일정 등록": "Add Counseling Schedule", "상담 날짜": "Date", "학생(또는 학부모) 이름": "Student (or parent) name", "상담 유형": "Type", "입학상담": "Admission", "학습상담": "Learning", "성적·진도상담": "Grades / Progress", "재원상담": "Enrolled student", "퇴원상담": "Withdrawal", "진행 상태": "Status", "진행중": "In progress", "상담 내용 메모": "Counseling notes", "보강 일정": "Makeup Schedule", "보강 등록": "Add Makeup", "보강 완료": "Makeup done", "되돌리기": "Undo", "취소 확정": "Confirm cancel", "취소 되돌리기": "Undo cancel", "일정 변경": "Reschedule", "변경 저장": "Save change", "결석 날짜": "Absence date", "보강 날짜": "Makeup date", "보강 시작 시간": "Start time", "추후 입력": "Enter later", "보강 소요 Time": "Duration", "보강 사유 (송출 화면에는 나오지 않음)": "Reason (not shown on lobby screen)", "기타": "Other", "메모 (송출 화면에는 나오지 않음)": "Memo (not shown on lobby screen)", "교실: 전체": "Room: All", "선생님: 전체": "Teacher: All", "해당하는 보강이 없습니다": "No makeups found", "추가하기": "Add", "삭제하기": "Remove", "선생님 전체": "All teachers", "출석 현황": "Attendance Status", "선생님별 출석 현황": "Attendance by Teacher", "보강 미정": "Makeup TBD", "해당하는 학생이 없습니다": "No matching students", "확인보강요청": "Makeup request", "출석 등록": "Add Attendance", "지각": "Late", "병결": "Sick", "여행": "Trip", "확인필요": "Check needed", "결석": "Absent", "수업 선택": "Select class", "수업 시간 선택": "Select class time", "수업 시간을 고르면 그 시간 학생이 나옵니다": "Pick a class time to list its students", "등록하기": "Add", "교재 고르기": "Choose Books", "눌러서 담고 수량을 정하세요": "Tap to add and set quantity", "담기": "Add", "교재 요청": "Book Request", "공지 목록": "Notice List", "등록된 공지가 없습니다": "No notices", "이달의 생월자": "This Month's Birthdays", "이번 달": "This month", "선생님·지원팀 계정은 공지를 열람만 할 수 있습니다.": "Teacher and support accounts can only read notices.", "호차별 운행 스케줄": "Vehicle Schedule", "호차 전체": "All buses", "승차": "Pick-up", "하차": "Drop-off", "차량 변동 일정": "Vehicle Changes", "예) 이번 주 발화 활동 적극적 · 단어 시험 80점": "e.g. Active in speaking this week · Vocab test 80"};
+/* ---------- 교육팀(원어민 선생님) 화면: 한글 옆에 영어 함께 표시 (출석·보강·교재·상담 메뉴는 한글만) ---------- */
+const KO_ONLY=['att','mk','bk','cs'].map(k=>'[data-pane='+k+'],[data-tab='+k+']').join(',')+',#csPop';
+const ENG_MAP={"로그아웃": "Logout", "공지": "Notice", "출석": "Attendance", "보강": "Makeup", "교재": "Books", "상담": "Counseling", "차량": "Vehicle", "불러오는 중…": "Loading…", "닫기": "Close", "취소": "Cancel", "등록": "Add", "저장": "Save", "삭제": "Delete", "수정": "Edit", "선택": "Select", "전체": "All", "오늘": "Today", "이번 주": "This week", "예정": "Upcoming", "완료": "Done", "없음": "None", "날짜": "Date", "시간": "Time", "메모": "Memo", "제목": "Title", "내용": "Content", "학년": "Grade", "영어 이름": "English name", "학생 이름": "Student name", "담당 선생님": "Teacher", "강의실": "Room", "구분": "Type", "상담일지": "Counseling Log", "주간": "Weekly", "월간": "Monthly", "상담월": "Month", "상담주간": "Week", "상담일": "Day", "담당학생명": "My Student", "담당학생 선택": "Select a student", "상담일 선택": "Select a day", "상담내용": "Notes", "상담 저장": "Save", "이 기간에 쓴 메모가 없습니다": "No notes in this period", "저장된 메모를 불러왔습니다": "Saved note loaded", "일": "Sun", "월": "Mon", "화": "Tue", "수": "Wed", "목": "Thu", "금": "Fri", "토": "Sat", "날짜를 누르면 그날 상담만 보입니다 (다시 누르면 해제) ·": "Tap a date to see that day only (tap again to clear) ·", "상담예정": "Scheduled", "상담진행중": "In progress", "상담완료": "Completed", "상담 일정 등록": "Add Counseling Schedule", "상담 날짜": "Date", "학생(또는 학부모) 이름": "Student (or parent) name", "상담 유형": "Type", "입학상담": "Admission", "학습상담": "Learning", "성적·진도상담": "Grades / Progress", "재원상담": "Enrolled student", "퇴원상담": "Withdrawal", "진행 상태": "Status", "진행중": "In progress", "상담 내용 메모": "Counseling notes", "보강 일정": "Makeup Schedule", "보강 등록": "Add Makeup", "보강 완료": "Makeup done", "되돌리기": "Undo", "취소 확정": "Confirm cancel", "취소 되돌리기": "Undo cancel", "일정 변경": "Reschedule", "변경 저장": "Save change", "결석 날짜": "Absence date", "보강 날짜": "Makeup date", "보강 시작 시간": "Start time", "추후 입력": "Enter later", "보강 소요 시간": "Duration", "보강 사유 (송출 화면에는 나오지 않음)": "Reason (not shown on lobby screen)", "기타": "Other", "메모 (송출 화면에는 나오지 않음)": "Memo (not shown on lobby screen)", "교실: 전체": "Room: All", "선생님: 전체": "Teacher: All", "해당하는 보강이 없습니다": "No makeups found", "추가하기": "Add", "삭제하기": "Remove", "선생님 전체": "All teachers", "출석 현황": "Attendance Status", "선생님별 출석 현황": "Attendance by Teacher", "보강 미정": "Makeup TBD", "해당하는 학생이 없습니다": "No matching students", "확인보강요청": "Makeup request", "출석 등록": "Add Attendance", "지각": "Late", "병결": "Sick", "여행": "Trip", "확인필요": "Check needed", "결석": "Absent", "수업 선택": "Select class", "수업 시간 선택": "Select class time", "수업 시간을 고르면 그 시간 학생이 나옵니다": "Pick a class time to list its students", "등록하기": "Add", "교재 고르기": "Choose Books", "눌러서 담고 수량을 정하세요": "Tap to add and set quantity", "담기": "Add", "교재 요청": "Book Request", "공지 목록": "Notice List", "등록된 공지가 없습니다": "No notices", "이달의 생월자": "This Month's Birthdays", "이번 달": "This month", "선생님·지원팀 계정은 공지를 열람만 할 수 있습니다.": "Teacher and support accounts can only read notices.", "호차별 운행 스케줄": "Vehicle Schedule", "호차 전체": "All buses", "승차": "Pick-up", "하차": "Drop-off", "차량 변동 일정": "Vehicle Changes", "예) 이번 주 발화 활동 적극적 · 단어 시험 80점": "e.g. Active in speaking this week · Vocab test 80"};
 const ENG_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],ENG_WD={일:'Sun',월:'Mon',화:'Tue',수:'Wed',목:'Thu',금:'Fri',토:'Sat'};
 function engOf(t){
   if(ENG_MAP[t])return ENG_MAP[t];let m;
@@ -2080,10 +2080,10 @@ function engOf(t){
   return null}
 function engTranslate(root){
   if(!document.body.classList.contains('role-staff'))return;
-  const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const pn=n.parentNode&&n.parentNode.tagName;return pn==='SCRIPT'||pn==='STYLE'||pn==='TEXTAREA'?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+  const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const pn=n.parentNode&&n.parentNode.tagName;return pn==='SCRIPT'||pn==='STYLE'||pn==='TEXTAREA'||n.parentElement.closest(KO_ONLY)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
   const list=[];let n;while(n=w.nextNode())list.push(n);
   list.forEach(n=>{const raw=n.nodeValue,t=raw.trim();if(!t||!/[가-힣]/.test(t))return;const e=engOf(t);if(!e)return;n.nodeValue=raw.replace(t,t+' '+e)});
-  (root||document.body).querySelectorAll('[placeholder],[title]').forEach(el=>['placeholder','title'].forEach(a=>{const t=el.getAttribute(a);if(!t||!/[가-힣]/.test(t)||/[A-Za-z]/.test(t))return;const e=ENG_MAP[t];if(e)el.setAttribute(a,t+' / '+e)}))}
+  (root||document.body).querySelectorAll('[placeholder],[title]').forEach(el=>!el.closest(KO_ONLY)&&['placeholder','title'].forEach(a=>{const t=el.getAttribute(a);if(!t||!/[가-힣]/.test(t)||/[A-Za-z]/.test(t))return;const e=ENG_MAP[t];if(e)el.setAttribute(a,t+' / '+e)}))}
 let engTimer=0;
 new MutationObserver(()=>{if(engTimer)return;engTimer=setTimeout(()=>{engTimer=0;try{engTranslate()}catch(e){}},60)}).observe(document.body,{childList:true,subtree:true,characterData:true});
 

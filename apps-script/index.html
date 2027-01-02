@@ -446,7 +446,7 @@ body.pv .b-tools{display:none}
       </div>
       <label class="f">보강 날짜<input id="mDate" type="date" required></label>
       <div class="f">시작 시간<input id="mTime" type="time" required><label style="display:flex;gap:6px;align-items:center;font-weight:600;margin-top:6px"><input type="checkbox" id="mTbd" style="width:auto;margin:0"> 추후 입력</label></div>
-      <label class="f full">보강 소요 Time<select id="mDur"></select></label>
+      <label class="f full">보강 소요 시간<select id="mDur"></select></label>
       <div class="f full">강의실<div class="picks" id="mRoom"></div><div class="roomctl" data-t="m"><input maxlength="20" placeholder="강의실 이름 입력"><button type="button" data-act="add">추가하기</button><button type="button" data-act="del" class="rdel">삭제하기</button></div></div>
       <label class="f full">담당 선생님<input id="mTeacher" maxlength="20" list="teachers" placeholder="예) Jenny"></label>
       <div class="f full">보강 사유 (송출 화면에는 나오지 않음)<div class="picks" id="mReasonT"></div><input id="mReason" maxlength="80" placeholder="기타 사유를 적어 주세요 (예: 가족 행사)" hidden style="margin-top:6px"></div>
@@ -591,7 +591,7 @@ body.pv .b-tools{display:none}
         <label class="f">요청 선생님<input id="rTeacher" maxlength="20" placeholder="예) Jenny"></label>
         <label class="f">반 또는 학생<input id="rTarget" maxlength="30" placeholder="예) Galaxy 반"></label>
         <label class="f">필요한 날짜<input id="rNeed" type="date"></label>
-        <label class="f">메모<input id="rMemo" maxlength="80" placeholder="예) 음원 CD 포함"></label>
+        <label class="f">메모<input id="rMemo" maxlength="80" placeholder="예) 신입생"></label>
       </div>
       <div class="row" style="margin-top:14px"><button class="btn primary" id="kSend" style="flex:1">원장님께 요청하기</button><button class="btn" id="kClear">비우기</button></div>
     </section>
