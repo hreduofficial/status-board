@@ -282,6 +282,26 @@ function authLog_(id, ok, why) {
     var n = s.getLastRow(); if (n > 1100) s.deleteRows(2, n - 1000);
   } catch (e) {}
 }
+/* ---------- 30일 미접속 차단 (마스터·원장님 제외) ----------
+   마지막 접속(로그인 또는 로그인 유지 중 사용) 후 30일이 지나면 계정을 차단합니다.
+   차단 뒤에는 어드민명단에서 비밀번호를 새로 바꾸면 다시 로그인할 수 있습니다.
+   처음 이 기능이 켜질 때는 모든 계정의 마지막 접속을 '지금'으로 보고 30일을 다시 셉니다. */
+var DORMANT_DAYS = 30;
+var DORMANT_MSG = '30일 이상 접속하지 않아 잠겼습니다. 원장님께 비밀번호 변경을 요청해 주세요. 비밀번호가 바뀌면 다시 로그인할 수 있습니다.';
+function dormantExempt_(role) { return role === 'master' || role === 'admin'; }
+function gate_(u, forceTouch) {
+  if (dormantExempt_(u.role)) return true;
+  var P = PropertiesService.getScriptProperties(), k = 'ls:' + String(u.id).toLowerCase(), now = Date.now(), stamp = pwStamp_(u.pw), st = null;
+  try { st = JSON.parse(P.getProperty(k) || 'null'); } catch (e) { st = null; }
+  if (!st || !st.t) { P.setProperty(k, JSON.stringify({ t: now, b: '' })); return true; }
+  if (st.b) {
+    if (st.b !== stamp) { P.setProperty(k, JSON.stringify({ t: now, b: '' })); return true; }   /* 비밀번호가 바뀜 → 해제 */
+    return false;
+  }
+  if (now - st.t > DORMANT_DAYS * 864e5) { P.setProperty(k, JSON.stringify({ t: st.t, b: stamp })); authLog_(u.id, false, '차단(30일 미접속)'); return false; }
+  if (forceTouch || now - st.t > 20 * 36e5) P.setProperty(k, JSON.stringify({ t: now, b: '' }));
+  return true;
+}
 function login(id, pw) {
   ensureSheets_();
   id = String(id || '').trim().toLowerCase();
@@ -294,7 +314,9 @@ function login(id, pw) {
     C.put(fk, JSON.stringify(st), 21600); authLog_(id, false, '실패');
     return { ok: false, msg: '명단에 없는 아이디이거나 비밀번호가 맞지 않습니다' };
   }
-  C.remove(fk); authLog_(id, true);
+  C.remove(fk);
+  if (!gate_(u, true)) { authLog_(id, false, '차단(30일 미접속)'); return { ok: false, msg: DORMANT_MSG }; }
+  authLog_(id, true);
   /* 글자 그대로 적힌 비밀번호는 첫 로그인 때 자동으로 암호화해 시트에서 지움 */
   if (u.pw.indexOf(HASH_PREFIX) !== 0) {
     try { var h = hashPw_(String(pw)); SpreadsheetApp.getActive().getSheetByName(ROSTER).getRange(u.row, 3).setValue(h); u.pw = h; } catch (e) {}
@@ -350,6 +372,7 @@ function whoSlow_(token) {
   var u = roster_().filter(function (x) { return x.id.toLowerCase() === String(s.id).toLowerCase(); })[0];
   /* 기간 만료는 송출 계정에는 적용하지 않음 (이전에 만든 30일 로그인도 계속 유지) */
   if (!u || (s.exp < Date.now() && u.role !== 'screen') || (s.pv && s.pv !== pwStamp_(u.pw))) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
+  if (!gate_(u, false)) { P.deleteProperty('s:' + token); throw new Error('LOGIN'); }
   return u;
 }
 function logout(token) { if (token) { PropertiesService.getScriptProperties().deleteProperty('s:' + token); CacheService.getScriptCache().remove('ok:' + epoch_() + ':' + token); } return { ok: true }; }
@@ -567,6 +590,9 @@ function loadAll(token) {
     /* 교재 요청·학생 메모도 내 담당 학생 것만 */
     var mn = {}; mine.forEach(function (m) { mn[m.name] = 1; });
     out.requests = (out.requests || []).filter(function (r) { return r.uid === u.id || mn[r.target]; });
+    /* 교육팀 화면에는 교재 금액을 보내지 않음 */
+    out.books = (out.books || []).map(function (b) { var x = {}; Object.keys(b).forEach(function (k) { if (k !== 'price') x[k] = b[k]; }); return x; });
+    out.requests = out.requests.map(function (r) { var x = {}; Object.keys(r).forEach(function (k) { x[k] = r[k]; }); if (x.items && x.items.map) x.items = x.items.map(function (i) { var y = {}; Object.keys(i).forEach(function (k) { if (k !== 'price') y[k] = i[k]; }); return y; }); return x; });
     out.smemo = (out.smemo || []).filter(function (r) { return mn[r.name]; });
   } else out.members = (u.role === 'master' || u.role === 'admin' || u.role === 'manager') ? memberRows_().map(function (m) { return { name: m.name, en: m.en, age: m.age, days: m.days, time: m.time, tid: m.tid, pc: m.pc, sc: m.sc, cls: m.cls }; }) : (lv_(u, 'vh') >= 1 && u.role !== 'screen' ? memberRows_().map(function (m) { return { name: m.name, en: m.en, pc: m.pc, sc: m.sc }; }) : []);
   return JSON.stringify(out);
